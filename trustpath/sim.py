@@ -48,6 +48,9 @@ class SimConfig:
     # Exploration: this fraction of flows of a trust strategy uses the shortest path instead, to keep gathering
     # evidence about nodes the trust ranking avoids (0.0 = pure exploitation).
     explore: float = 0.0
+    # Ablation only: verify a report's signature BEFORE the flow-binding check (the original order), so that
+    # rejected Sybil reports still cost a verification. Outcomes are identical; only report_verify_s changes.
+    verify_first: bool = False
 
 
 def run(cfg: SimConfig) -> dict:
@@ -75,18 +78,29 @@ def run(cfg: SimConfig) -> dict:
 
     report_bytes = 0
     report_crypto_s = 0.0
+    report_verify_s = 0.0  # receiver side only: signature verification
 
     def submit(r: OutcomeReport) -> bool:
         """Sign as the reporter, verify against the registry, apply the acceptance policy, record."""
-        nonlocal report_bytes, report_crypto_s
+        nonlocal report_bytes, report_crypto_s, report_verify_s
         ident = net.ids.get(r.reporter)
         if ident is None:
             return False
         t0 = time.perf_counter()
         sig = sign_report(ident, r)
+        report_bytes += len(r.encode()) + len(sig)  # the attacker sends it either way
+        # Cheap policy check before the signature check: flow-bound policies drop reports from identities with no
+        # physical attachment, so verifying their signatures first would let Sybils buy verification work.
+        flow_bound = cfg.report_policy == "agreement_flow_bound" or (
+            agree is None and cfg.report_policy not in ("naive", "local"))
+        if flow_bound and not cfg.verify_first and r.reporter not in net.phys:
+            report_crypto_s += time.perf_counter() - t0
+            return False
+        t1 = time.perf_counter()
         ok = verify_report(net.registry, r, sig)
-        report_crypto_s += time.perf_counter() - t0
-        report_bytes += len(r.encode()) + len(sig)
+        t2 = time.perf_counter()
+        report_verify_s += t2 - t1
+        report_crypto_s += t2 - t0
         if not ok:
             return False
         if agree is not None:
@@ -218,4 +232,5 @@ def run(cfg: SimConfig) -> dict:
         "report_bytes_per_epoch": report_bytes / cfg.epochs,
         "ad_crypto_s": net.ad_crypto_s,
         "report_crypto_s": report_crypto_s,
+        "report_verify_s": report_verify_s,
     }

@@ -49,9 +49,11 @@ def grid(seeds):
                 yield "E_decay", SimConfig(NetConfig(seed=s, crash_frac=0.15), strategy=st, trust_decay=d)
         for scheme in ("ed25519", "mldsa44", "mldsa65", "mldsa87"):
             yield "P_pq_signatures", SimConfig(NetConfig(seed=s, malicious_frac=0.2, sig_scheme=scheme), strategy="trust")
-            yield "P_pq_signatures", SimConfig(NetConfig(seed=s, malicious_frac=0.1, sybils=50, admission="open",
-                                                          sig_scheme=scheme), strategy="trust",
-                                                fake_reports_per_epoch=5, report_policy="flow_bound")
+            for vf in (False, True):  # True = ablation: verify before the flow-binding check
+                yield "P_pq_signatures", SimConfig(NetConfig(seed=s, malicious_frac=0.1, sybils=50, admission="open",
+                                                              sig_scheme=scheme), strategy="trust",
+                                                    fake_reports_per_epoch=5, report_policy="flow_bound",
+                                                    verify_first=vf)
         for eps in (0.0, 0.05, 0.1, 0.2, 0.3):
             for st in ("trust", "trust_multi"):
                 yield "F_explore", SimConfig(NetConfig(seed=s, malicious_frac=0.2), strategy=st, explore=eps)

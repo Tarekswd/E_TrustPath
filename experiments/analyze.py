@@ -16,7 +16,7 @@ T95 = {1: 12.706, 2: 4.303, 3: 3.182, 4: 2.776, 5: 2.571, 6: 2.447, 7: 2.365, 8:
 METRICS = ("delivery_ratio", "exposure", "median_stretch", "median_stretch_real", "fake_link_paths", "copies_per_flow", "trust_precision", "trust_recall",
            "honest_trust_mean", "malicious_trust_mean", "fake_reports_accepted",
            "agree_weight_to_attackers", "agree_weight_to_honest",
-           "ad_bytes", "key_bytes", "report_bytes_per_epoch", "ad_crypto_s", "report_crypto_s")
+           "ad_bytes", "key_bytes", "report_bytes_per_epoch", "ad_crypto_s", "report_crypto_s", "report_verify_s")
 KEYS = {
     "A_fraction": ("net_malicious_frac", "strategy"),
     "B_attribution": ("strategy", "attribution"),
@@ -24,7 +24,7 @@ KEYS = {
     "D_crash": ("strategy",),
     "E_decay": ("trust_decay", "strategy"),
     "F_explore": ("explore", "strategy"),
-    "P_pq_signatures": ("net_sig_scheme", "net_sybils", "report_policy"),
+    "P_pq_signatures": ("net_sig_scheme", "net_sybils", "report_policy", "verify_first"),
 }
 
 
@@ -48,7 +48,7 @@ def main(raw, out):
         groups = defaultdict(list)
         for r in rows:
             if r["scenario"] == scen:
-                groups[tuple(r[k] for k in keys)].append(r)
+                groups[tuple(r.get(k, "") for k in keys)].append(r)
         if not groups:
             continue
         lines += [f"\n## {scen}\n", "| " + " | ".join(keys + ("n",) + METRICS) + " |", "|" + "---|" * (len(keys) + 1 + len(METRICS))]

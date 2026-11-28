@@ -17,7 +17,7 @@ from trustpath.trust import TrustTable  # noqa: E402
 
 def _det(r):
     """Comparable form of a run result: repr (NaN != NaN) without the measured CPU-time fields."""
-    return repr({k: v for k, v in r.items() if not k.endswith("_crypto_s")})
+    return repr({k: v for k, v in r.items() if not k.endswith(("_crypto_s", "_verify_s"))})
 
 
 class Identities(unittest.TestCase):
@@ -201,6 +201,21 @@ class ReputationSybils(unittest.TestCase):
     def test_agreement_flow_bound_rejects_sybil_reports(self):
         r = self._run("agreement_flow_bound", 20)
         self.assertEqual(r["fake_reports_rejected"], 20 * 5 * 12)
+
+    def test_flow_bound_rejects_sybil_reports_before_verifying_them(self):
+        import trustpath.sim as sim
+        real, seen = sim.verify_report, []
+        sim.verify_report = lambda reg, r, sig: seen.append(r.reporter) or real(reg, r, sig)
+        try:
+            for policy in ("flow_bound", "flow_bound_weighted", "agreement_flow_bound"):
+                seen.clear()
+                self._run(policy, 20)
+                self.assertFalse([x for x in seen if x >= 100], policy)  # Sybil ids start at n = 100
+            seen.clear()
+            self._run("naive", 20)
+            self.assertTrue([x for x in seen if x >= 100])  # naive still verifies (and accepts) them
+        finally:
+            sim.verify_report = real
 
     def test_agreement_weights_unit(self):
         from trustpath.agreement import AgreementTrust

@@ -150,13 +150,18 @@ f = 0.2 in every case): the scheme changes cost, not behaviour.
 | outcome reports per epoch (f = 0.2) | 4.0 KB | 98 KB (24x) | 134 KB (33x) | 187 KB (46x) |
 | reports per epoch, 50 Sybils with 5 fake reports each (flow_bound) | 31 KB | 832 KB (27x) | 1.13 MB (37x) | 1.58 MB (51x) |
 | registry public keys | 3.2 KB | 131 KB (41x) | 195 KB (61x) | 259 KB (81x) |
-| report sign + verify CPU per run, Sybil case (measured) | 7.1 s | 35.6 s | 54.3 s | 50.3 s |
+| receiver verify CPU per run, Sybil case, verify before policy check (measured) | 5.90 s | 8.10 s | 11.88 s | 14.02 s |
+| receiver verify CPU per run, Sybil case, policy check first (measured) | 1.60 s | 2.09 s | 2.99 s | 4.37 s |
 
 Signatures grow from 64 B to 2,420-4,627 B, so a signed ad or report no longer fits in one 1,280-byte IPv6 packet.
-The Sybil row shows a design lesson: the simulator verifies a report's signature before applying the flow-binding
-policy, so fabricated reports that are rejected anyway still cost a full verification. With ML-DSA that work is
-5-8x larger than with Ed25519. Applying the cheap policy check (is the reporter physically attached?) before the
-signature check removes this amplification; not yet implemented.
+The last two rows (`results/20261128T190923Z/`, ablation `verify_first`) show a design lesson. If the receiver
+verifies a report's signature before applying the flow-binding policy, fabricated Sybil reports that are rejected
+anyway still cost a full verification. Checking the cheap policy first (is the reporter physically attached?) cuts
+receiver verification time 3.2-4.0x for every scheme, with identical routing outcomes. ML-DSA makes each wasted
+verification 1.4-2.4x costlier than Ed25519 (verify-first row), so the ordering matters more after the migration, but
+it matters for Ed25519 too. *(Corrected: an earlier version of this section compared sign + verify time, which
+includes the attacker's own signing, and attributed a 5-8x ML-DSA amplification to verification.)* Timings are
+single-machine CPU measurements with 95 % CI half-widths up to 2.9 s (ML-DSA-87).
 
 ## 3. AS-level partial deployment (CAIDA, 30 seeds; details and deviations in results/AS_FINDINGS.md)
 CAIDA AS relationships 2026-11-01, subsampled to about 1,293 ASes (300 transit + 1,000 stubs), SCION-like valley-free

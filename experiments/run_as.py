@@ -7,6 +7,7 @@ grid:
   T2  attacker strategies: adopt_frac x attacker strategy x policy, top placement, 5 % malicious
   T3  partial receipts: receipt_frac x receipt placement x attacker x drop rate, full adoption, local policy
   AUC control runs explaining the adopter_aware localisation AUC (attackers that never drop)
+  FULL  headline T1-T3 cells on the whole CAIDA graph (no subsample)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -64,6 +65,20 @@ def grid(name, seeds):
                                      ("adopter_aware", 0.8, "random"), ("always", 0.0, "random")):
                 for f in (0.25, 0.5):
                     yield ASConfig(seed=s, adopt_frac=f, attacker=att, drop=drop, mal_placement=place)
+        elif name == "FULL":
+            # Headline cells of T1-T3 on the whole CAIDA graph (no subsample; COMPLETION_PLAN 3.3). Agreement runs
+            # are ~20x slower, so only the H-T4 cell (conflicting attackers) uses that policy.
+            full = dict(seed=s, n_transit=10**6, n_stubs=10**6, mal_placement="top")
+            for f in (0.1, 0.5, 1.0):
+                for policy in ("local", "shared"):
+                    yield ASConfig(**full, adopt_frac=f, policy=policy)
+            for att in ("adopter_aware", "conflicting"):
+                for policy in ("local", "shared") + (("agreement",) if att == "conflicting" else ()):
+                    yield ASConfig(**full, adopt_frac=0.5, attacker=att, policy=policy)
+            for g in (0.0, 0.05, 0.25):
+                yield ASConfig(**full, adopt_frac=1.0, receipt_frac=g, receipt_placement="top")
+                yield ASConfig(**{**full, "mal_placement": "random"}, adopt_frac=1.0, drop=0.2, receipt_frac=g,
+                               receipt_placement="top")
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:
@@ -91,7 +106,8 @@ def main():
     print(f"{len(done)} runs already done, {len(items)} to go", flush=True)
     t0 = time.time()
     # each worker caches the full CAIDA graph (~250 MB); 6 workers keep WSL memory (and the host pagefile) small
-    with Pool(max(1, min((os.cpu_count() or 2) - 1, 6))) as pool, open(raw, "a", newline="") as fh:
+    # the full graph (81k ASes, grid FULL) needs far more per worker, so fewer workers there
+    with Pool(max(1, min((os.cpu_count() or 2) - 1, 3 if name == "FULL" else 6))) as pool, open(raw, "a", newline="") as fh:
         w = None
         for k, row in enumerate(pool.imap_unordered(run, items, chunksize=1), 1):
             if w is None:

@@ -81,3 +81,22 @@ Verdict:
   contributions.
 - **Not novelty work (H-T8 scale):** needed for credibility only.
 
+
+## Re-check (2026-11-29)
+
+Queries (web search): partial deployment + trust-aware path selection + SCION/reputation; reputation-based
+inter-domain routing with incremental deployment and packet-dropping ASes; end hosts learning which ASes drop
+packets; "adopter-aware" attackers under partial deployment.
+
+| work | what it does | overlap with TrustPath |
+|---|---|---|
+| Gill et al. (S*BGP partial deployment); Chan et al., SIGCOMM 2006 (adoptability); BGP-iSec, NDSS 2024 | partial deployment of control-plane route authentication, downgrade attacks on non-adopters | partial-deployment methodology; control plane only, no data-plane trust learning |
+| AS-CRED; distributed reputation for cooperative routing protection (abstracts) | reputation of ASes from BGP announcements, incrementally deployable | control-plane reputation, not delivery-based path choice |
+| 007 (Arzani et al., end-host blame for TCP drops) | end hosts rank links by drop blame | data-centre links, no path selection, no partial deployment |
+| PathRater (ad hoc); Tor trust-aware path selection (TAPS) | rate nodes/relays, pick best path | not AS level, no partial deployment |
+| FABRID (USENIX Sec 2023) | attestation-based path policies in path-aware networks | path choice by attested properties, not learned delivery trust |
+
+Verdict: the contribution stands. Partial-deployment analysis is standard for BGP security (cite Gill et al.,
+Chan et al., BGP-iSec as methodology), and end-host blame/rating exists in other settings (cite 007, PathRater,
+TAPS); none combines delivery-learned trust, path choice over SCION-like candidates and partial deployment, nor an
+attacker that discriminates adopters from non-adopters. Not covered: paywalled full texts.

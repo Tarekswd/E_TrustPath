@@ -8,6 +8,7 @@ grid:
   T3  partial receipts: receipt_frac x receipt placement x attacker x drop rate, full adoption, local policy
   AUC control runs explaining the adopter_aware localisation AUC (attackers that never drop)
   FULL  headline T1-T3 cells on the whole CAIDA graph (no subsample)
+  B   baselines: trust vs oracle vs random K-path choice, full adoption
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -79,6 +80,13 @@ def grid(name, seeds):
                 yield ASConfig(**full, adopt_frac=1.0, receipt_frac=g, receipt_placement="top")
                 yield ASConfig(**{**full, "mal_placement": "random"}, adopt_frac=1.0, drop=0.2, receipt_frac=g,
                                receipt_placement="top")
+        elif name == "B":
+            # Baselines (COMPLETION_PLAN phase 4): learned trust vs oracle (upper bound) vs random K-path choice
+            # (lower bound), full adoption, local policy, both placements and three attacker fractions.
+            for chooser in ("trust", "oracle", "random"):
+                for place in ("random", "top"):
+                    for m in (0.02, 0.05, 0.1):
+                        yield ASConfig(seed=s, adopt_frac=1.0, chooser=chooser, mal_placement=place, mal_frac=m)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:
@@ -99,7 +107,8 @@ def main():
     fields = list(asdict(ASConfig()))
     done = set()
     if raw.exists():
-        done = {tuple(r[k] for k in fields) for r in csv.DictReader(open(raw, newline=""))}
+        default = {k: str(v) for k, v in asdict(ASConfig()).items()}  # rows written before a field existed
+        done = {tuple(r.get(k) or default[k] for k in fields) for r in csv.DictReader(open(raw, newline=""))}
     items = [c for c in grid(name, seeds) if tuple(str(v) for v in asdict(c).values()) not in done]
     # agreement runs are ~20x slower; start them first so the pool does not idle at the end
     items.sort(key=lambda c: c.policy != "agreement")

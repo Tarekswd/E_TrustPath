@@ -35,6 +35,7 @@ MIN_OBS = 3.0  # observations before an AS counts for the localisation metric
 DATA = Path(__file__).resolve().parent.parent / "data" / "20261101.as-rel2.txt.bz2"
 ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting")
 POLICIES = ("local", "shared", "agreement")
+CHOOSERS = ("trust", "oracle", "random")
 
 
 @dataclass
@@ -57,6 +58,9 @@ class ASConfig:
     epochs: int = 30
     warmup: int = 10
     flows_per_epoch: int = 300
+    # How adopters pick among the K candidates: "trust" (learned), or a baseline: "oracle" (shortest candidate
+    # avoiding every attacker, upper bound) or "random" (uniform, multipath without learning, lower bound).
+    chooser: str = "trust"
 
 
 @lru_cache(maxsize=1)
@@ -85,8 +89,8 @@ def blame(path: tuple[int, ...], drop_idx: int, receipting: set[int]) -> tuple[l
 
 
 def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
-    if cfg.attacker not in ATTACKERS or cfg.policy not in POLICIES:
-        raise ValueError(f"attacker in {ATTACKERS}, policy in {POLICIES}")
+    if cfg.attacker not in ATTACKERS or cfg.policy not in POLICIES or cfg.chooser not in CHOOSERS:
+        raise ValueError(f"attacker in {ATTACKERS}, policy in {POLICIES}, chooser in {CHOOSERS}")
     if cfg.policy == "agreement" and cfg.receipt_frac > 0:
         raise ValueError("agreement policy supports e2e evidence only")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
@@ -157,7 +161,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         def cost(p):
             return len(p) - 1 + PENALTY * sum(-math.log(max(trust_of(src, a), 1e-9)) for a in p[1:-1])
 
-        ranked = sorted(cands, key=lambda p: (cost(p), len(p), p))
+        if cfg.chooser == "oracle":
+            ranked = sorted(cands, key=lambda p: (any(a in malicious for a in p[1:-1]), len(p), p))
+        elif cfg.chooser == "random":
+            ranked = choose_rng.sample(cands, len(cands))
+        else:
+            ranked = sorted(cands, key=lambda p: (cost(p), len(p), p))
         if not cfg.multipath:
             return ranked[:1]
         first = set(ranked[0][1:-1])
@@ -165,6 +174,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         return ranked[:1] + ([second] if second else [])
 
     flow_rng, pkt_rng = random.Random(cfg.seed * 7919 + 1), random.Random(cfg.seed * 7919 + 2)
+    choose_rng = random.Random(cfg.seed * 7919 + 3)  # used only by chooser="random": other runs are unchanged
     stats = {grp: [0, 0, 0] for grp in ("adopter", "other")}  # sent, delivered, exposed
     hops, copies, unreachable = [], 0, 0
     for epoch in range(cfg.epochs):

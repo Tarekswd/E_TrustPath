@@ -72,3 +72,14 @@ def test_agreement_rejects_receipts():
 def test_policies_run(policy):
     r = run(ASConfig(seed=1, adopt_frac=0.5, mal_frac=0.34, policy=policy, **SMALL), TINY)
     assert r["flows"] > 0
+
+
+def test_baseline_choosers_bound_trust():
+    base = dict(seed=3, adopt_frac=1.0, mal_frac=0.34, drop=1.0, **SMALL)
+    trust, oracle, rand = (run(ASConfig(**base, chooser=c), TINY) for c in ("trust", "oracle", "random"))
+    # the oracle is exposed only when every candidate crosses an attacker, so never more than any other chooser
+    assert oracle["exposure_adopters"] <= min(trust["exposure_adopters"], rand["exposure_adopters"])
+    assert oracle["delivery_adopters"] >= trust["delivery_adopters"] - 0.02  # link loss draws differ per path
+    assert repr(run(ASConfig(**base, chooser="random"), TINY)) == repr(rand)  # seeded (repr: nan != nan)
+    with pytest.raises(ValueError):
+        run(ASConfig(**base, chooser="x"), TINY)

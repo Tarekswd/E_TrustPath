@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from analyze import ci  # noqa: E402
 
-KEYS = ("adopt_frac", "policy", "attacker", "mal_placement", "mal_frac", "receipt_frac", "receipt_placement", "multipath", "drop", "chooser", "period", "decay_pos", "decay_neg")
+KEYS = ("adopt_frac", "policy", "attacker", "mal_placement", "mal_frac", "receipt_frac", "receipt_placement", "multipath", "drop", "chooser", "period", "decay_pos", "decay_neg", "mal_count")
 METRICS = ("delivery_adopters", "delivery_others", "adopter_gain", "delivery_all", "exposure_adopters",
            "exposure_others", "loc_auc", "loc_auc_mle", "mean_hops")
 

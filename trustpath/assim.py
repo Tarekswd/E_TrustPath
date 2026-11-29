@@ -46,6 +46,7 @@ class ASConfig:
     n_sources: int = 150
     k_paths: int = 8
     mal_frac: float = 0.05  # of non-core transit ASes
+    mal_count: int = 0  # if > 0: exactly this many attackers instead of mal_frac (comparable across graph sizes)
     mal_placement: str = "random"  # or "top" (highest customer degree)
     drop: float = 0.8
     attacker: str = "always"
@@ -107,7 +108,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     idx = {a: i for i, a in enumerate(g.nodes)}
     transit = [a for a in nodes if g.customers[a] and a not in g.core]
     deg = lambda a: len(g.customers[a])  # noqa: E731
-    malicious = _pick(rng, transit, cfg.mal_frac, cfg.mal_placement, deg)
+    mal_frac = cfg.mal_count / len(transit) if cfg.mal_count > 0 else cfg.mal_frac
+    malicious = _pick(rng, transit, mal_frac, cfg.mal_placement, deg)
     receipting = _pick(rng, nodes, cfg.receipt_frac, cfg.receipt_placement, deg)
     sources = sorted(rng.sample([a for a in nodes if a not in malicious], cfg.n_sources))
     adopters = set(rng.sample(sources, round(cfg.adopt_frac * len(sources))))

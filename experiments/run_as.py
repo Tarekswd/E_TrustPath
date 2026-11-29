@@ -10,6 +10,7 @@ grid:
   FULL  headline T1-T3 cells on the whole CAIDA graph (no subsample)
   B   baselines: trust vs oracle vs random K-path choice, full adoption
   G   on-off attackers vs (asymmetric) forgetting, full adoption
+  FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -96,6 +97,21 @@ def grid(name, seeds):
                     for policy in ("local", "shared"):
                         yield ASConfig(seed=s, adopt_frac=1.0, attacker=att, period=period, mal_placement="top",
                                        policy=policy, decay_pos=pos, decay_neg=neg)
+        elif name == "FULL2":
+            # Whole CAIDA graph with the subsample's absolute attacker count (14 = 5 % of its 300 transit ASes):
+            # FULL's mal_frac = 0.05 gives 645 top attackers there, which no candidate path avoids. Oracle and random
+            # choosers at both definitions show the ceiling and the floor.
+            full = dict(seed=s, n_transit=10**6, n_stubs=10**6, mal_placement="top")
+            for f in (0.1, 0.5, 1.0):
+                for policy in ("local", "shared"):
+                    yield ASConfig(**full, mal_count=14, adopt_frac=f, policy=policy)
+            for att in ("adopter_aware", "conflicting"):
+                for policy in ("local", "shared"):
+                    yield ASConfig(**full, mal_count=14, adopt_frac=0.5, attacker=att, policy=policy)
+            for count in (14, 0):  # 0 = mal_frac 0.05 as in FULL
+                for chooser in ("oracle", "random"):
+                    yield ASConfig(**full, mal_count=count, adopt_frac=1.0, chooser=chooser)
+            yield ASConfig(**{**full, "mal_placement": "random"}, mal_count=14, adopt_frac=1.0)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:
@@ -125,7 +141,7 @@ def main():
     t0 = time.time()
     # each worker caches the full CAIDA graph (~250 MB); 6 workers keep WSL memory (and the host pagefile) small
     # the full graph (81k ASes, grid FULL) needs far more per worker, so fewer workers there
-    with Pool(max(1, min((os.cpu_count() or 2) - 1, 3 if name == "FULL" else 6))) as pool, open(raw, "a", newline="") as fh:
+    with Pool(max(1, min((os.cpu_count() or 2) - 1, 3 if name.startswith("FULL") else 6))) as pool, open(raw, "a", newline="") as fh:
         w = None
         for k, row in enumerate(pool.imap_unordered(run, items, chunksize=1), 1):
             if w is None:

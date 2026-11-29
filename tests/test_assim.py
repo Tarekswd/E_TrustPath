@@ -93,3 +93,8 @@ def test_decay_options():
     for bad in (dict(policy="agreement", decay_pos=0.9), dict(decay_neg=0.0), dict(decay_pos=1.5)):
         with pytest.raises(ValueError):
             run(ASConfig(**{**base, **bad}), TINY)
+
+
+def test_mal_count_overrides_fraction():
+    r = run(ASConfig(seed=1, mal_count=1, mal_frac=0.9, **SMALL), TINY)
+    assert r["n_malicious"] == 1

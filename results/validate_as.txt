@@ -1,0 +1,4 @@
+1. paths (seed 1, 3000 random pairs): 22768 candidates, invalid 0, pairs without a path 0, pairs with >= 2 candidates 0.987, mean candidates 7.59
+2. no attackers (10 seeds, f = 0.5): non-adopter delivery 0.9833 +/- 0.0014, analytic 0.9826; simulated - analytic +0.0006 +/- 0.0015; adopter gain -0.0023 +/- 0.0027
+3. placebo (top 5 %, drop 0) - no attackers, overall delivery: +0.0005 +/- 0.0008
+paths valid: True

@@ -227,6 +227,17 @@ Revised order: 3.3 full CAIDA + snapshots, then 4 baselines at AS level (oracle,
 asymmetric forgetting in assim.py, then 2.1 Thompson as one robustness row, then 6 statistics, 7 and 8. The
 100-node model stays as the motivating small-scale study (sections 1-2 of the paper).
 
+### Pre-registration H-T5-AS (2026-11-29, before grid G ran)
+
+Grid G (run_as.py G, 10 seeds): full adoption, 5 % top-placed attackers, attacker always or on_off with period
+4 / 8 / 16 epochs (drops in the first half of each period, all attackers in phase), decay (pos, neg) in
+{(1, 1), (0.9, 0.9), (0.7, 0.7), (0.7, 1.0), (0.8, 0.95)}, policy local and shared.
+Predictions: (a) against "always", no decay is best and symmetric 0.7 costs delivery; (b) against on_off with
+period 16 (off-phase 8 epochs, longer than the 0.7 horizon of about 3 epochs), symmetric 0.7 is worse than no
+decay, because attackers regain trust every cycle; (c) asymmetric (0.7, 1.0) is within the CI of the best setting
+for both always and on_off, because failures are never forgotten. If (c) fails, the paper reports the trade-off.
+Caveat fixed in advance: 30 epochs with 10 warm-up epochs give only about one measured cycle at period 16.
+
 ## Suggested order and effort (original, superseded by the revised order above)
 
 | Order | Work | Why first | Effort (estimate) |

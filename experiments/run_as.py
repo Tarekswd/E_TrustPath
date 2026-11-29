@@ -9,6 +9,7 @@ grid:
   AUC control runs explaining the adopter_aware localisation AUC (attackers that never drop)
   FULL  headline T1-T3 cells on the whole CAIDA graph (no subsample)
   B   baselines: trust vs oracle vs random K-path choice, full adoption
+  G   on-off attackers vs (asymmetric) forgetting, full adoption
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -87,6 +88,14 @@ def grid(name, seeds):
                 for place in ("random", "top"):
                     for m in (0.02, 0.05, 0.1):
                         yield ASConfig(seed=s, adopt_frac=1.0, chooser=chooser, mal_placement=place, mal_frac=m)
+        elif name == "G":
+            # On-off attackers vs forgetting at AS level (COMPLETION_PLAN 1.1/1.2, H-T5-AS pre-registered there).
+            # "always" is the control: there forgetting can only cost.
+            for att, period in (("always", 4), ("on_off", 4), ("on_off", 8), ("on_off", 16)):
+                for pos, neg in ((1.0, 1.0), (0.9, 0.9), (0.7, 0.7), (0.7, 1.0), (0.8, 0.95)):
+                    for policy in ("local", "shared"):
+                        yield ASConfig(seed=s, adopt_frac=1.0, attacker=att, period=period, mal_placement="top",
+                                       policy=policy, decay_pos=pos, decay_neg=neg)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

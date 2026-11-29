@@ -59,8 +59,12 @@ class AgreementTrust:
         own_t = self.own_a / (self.own_a + self.own_b)
         rep_obs = self.pos + self.neg
         rep_t = (1.0 + self.pos) / (2.0 + self.pos + self.neg)
-        ms = (own_obs >= MIN_OBS).astype(float)  # (S, V)
-        mr = (rep_obs >= MIN_OBS).astype(float)  # (R, V)
+        # Only nodes observed enough by some source AND some reporter contribute; at AS scale that is a few hundred
+        # of 81k columns, so restrict to them (same result, far less work).
+        cols = np.flatnonzero((own_obs >= MIN_OBS).any(axis=0) & (rep_obs >= MIN_OBS).any(axis=0))
+        own_t, rep_t = own_t[:, cols], rep_t[:, cols]
+        ms = (own_obs[:, cols] >= MIN_OBS).astype(float)  # (S, V')
+        mr = (rep_obs[:, cols] >= MIN_OBS).astype(float)  # (R, V')
         common = ms @ mr.T  # (S, R)
         if ms.shape[0] * mr.shape[0] * ms.shape[1] <= 50_000_000:
             diff = np.einsum("sv,rv,srv->sr", ms, mr, np.abs(own_t[:, None, :] - rep_t[None, :, :]))

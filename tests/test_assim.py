@@ -98,3 +98,12 @@ def test_decay_options():
 def test_mal_count_overrides_fraction():
     r = run(ASConfig(seed=1, mal_count=1, mal_frac=0.9, **SMALL), TINY)
     assert r["n_malicious"] == 1
+
+
+def test_penalty_zero_means_shortest_candidate():
+    base = dict(seed=3, adopt_frac=1.0, mal_frac=0.34, drop=1.0, **SMALL)
+    with pytest.raises(ValueError):
+        run(ASConfig(**base, penalty=-1.0), TINY)
+    r0 = run(ASConfig(**base, penalty=0.0), TINY)
+    none = run(ASConfig(**{**base, "adopt_frac": 0.0}), TINY)  # nobody adopts: everyone takes the shortest candidate
+    assert r0["delivery_adopters"] == none["delivery_others"]  # penalty 0: trust is ignored, same paths and packets

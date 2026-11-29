@@ -45,6 +45,7 @@ class ASConfig:
     n_stubs: int = 1000
     n_sources: int = 150
     k_paths: int = 8
+    penalty: float = PENALTY  # path cost = hops + penalty * sum(-log trust); sensitivity grid S varies it
     mal_frac: float = 0.05  # of non-core transit ASes
     mal_count: int = 0  # if > 0: exactly this many attackers instead of mal_frac (comparable across graph sizes)
     mal_placement: str = "random"  # or "top" (highest customer degree)
@@ -100,6 +101,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError("agreement policy supports e2e evidence only")
     if cfg.policy == "agreement" and (cfg.decay_pos, cfg.decay_neg) != (1.0, 1.0):
         raise ValueError("agreement policy does not support decay")
+    if cfg.penalty < 0 or cfg.k_paths < 1:
+        raise ValueError("penalty must be >= 0 and k_paths >= 1")
     if not (0.0 < cfg.decay_pos <= 1.0 and 0.0 < cfg.decay_neg <= 1.0):
         raise ValueError("decay_pos and decay_neg must be in (0, 1]")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
@@ -169,7 +172,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             return cands[:1]
 
         def cost(p):
-            return len(p) - 1 + PENALTY * sum(-math.log(max(trust_of(src, a), 1e-9)) for a in p[1:-1])
+            return len(p) - 1 + cfg.penalty * sum(-math.log(max(trust_of(src, a), 1e-9)) for a in p[1:-1])
 
         if cfg.chooser == "oracle":
             ranked = sorted(cands, key=lambda p: (any(a in malicious for a in p[1:-1]), len(p), p))

@@ -10,6 +10,7 @@ grid:
   FULL  headline T1-T3 cells on the whole CAIDA graph (no subsample)
   B   baselines: trust vs oracle vs random K-path choice, full adoption
   G   on-off attackers vs (asymmetric) forgetting, full adoption
+  S   sensitivity: trust penalty x K candidate paths
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
@@ -97,6 +98,14 @@ def grid(name, seeds):
                     for policy in ("local", "shared"):
                         yield ASConfig(seed=s, adopt_frac=1.0, attacker=att, period=period, mal_placement="top",
                                        policy=policy, decay_pos=pos, decay_neg=neg)
+        elif name == "S":
+            # Sensitivity (COMPLETION_PLAN phase 6): trust penalty x number of candidate paths, both placements,
+            # full and half adoption, local policy, 5 % attackers. Default cell: penalty 5, K = 8.
+            for pen in (2.0, 5.0, 10.0):
+                for k in (4, 8, 16):
+                    for place in ("random", "top"):
+                        for f in (0.5, 1.0):
+                            yield ASConfig(seed=s, penalty=pen, k_paths=k, mal_placement=place, adopt_frac=f)
         elif name == "FULL2":
             # Whole CAIDA graph with the subsample's absolute attacker count (14 = 5 % of its 300 transit ASes):
             # FULL's mal_frac = 0.05 gives 645 top attackers there, which no candidate path avoids. Oracle and random

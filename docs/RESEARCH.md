@@ -21,11 +21,11 @@
   signatures alone fail. Scenario B is the first experiment for this. Whether this specific comparison already
   exists must be checked against the literature before any novelty claim.
 
-## References (verified 2026-11-22)
+## References (verified 2026-11-22; full verified list: docs/REFERENCES.md)
 - L. Chuat, M. Legner, D. Basin, D. Hausheer, S. Hitz, P. Müller, A. Perrig. *The Complete Guide to SCION: From Design
   Principles to Formal Verification*. Springer, 2022. doi:10.1007/978-3-031-05288-0.
 - RFC 8205, *BGPsec Protocol Specification*; RFC 6480, *An Infrastructure to Support Secure Internet Routing* (RPKI).
-- R. Ismail, A. Jøsang. *The Beta Reputation System*. Bled eConference 2002.
+- A. Jøsang, R. Ismail. *The Beta Reputation System*. 15th Bled eConference 2002, pp. 324-337 (author order corrected 2026-11-29).
 - S. Marti, T. Giuli, K. Lai, M. Baker. *Mitigating Routing Misbehavior in Mobile Ad Hoc Networks*. MobiCom 2000,
   doi:10.1145/345910.345955.
 - J. R. Douceur. *The Sybil Attack*. IPTPS 2002, LNCS, doi:10.1007/3-540-45748-8_24.

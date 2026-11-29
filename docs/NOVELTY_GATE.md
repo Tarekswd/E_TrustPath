@@ -90,7 +90,7 @@ packets; "adopter-aware" attackers under partial deployment.
 
 | work | what it does | overlap with TrustPath |
 |---|---|---|
-| Gill et al. (S*BGP partial deployment); Chan et al., SIGCOMM 2006 (adoptability); BGP-iSec, NDSS 2024 | partial deployment of control-plane route authentication, downgrade attacks on non-adopters | partial-deployment methodology; control plane only, no data-plane trust learning |
+| Gill et al. (S*BGP partial deployment); Chan et al., SIGMETRICS 2006 (adoptability); BGP-iSec, NDSS 2024 | partial deployment of control-plane route authentication, downgrade attacks on non-adopters | partial-deployment methodology; control plane only, no data-plane trust learning |
 | AS-CRED; distributed reputation for cooperative routing protection (abstracts) | reputation of ASes from BGP announcements, incrementally deployable | control-plane reputation, not delivery-based path choice |
 | 007 (Arzani et al., end-host blame for TCP drops) | end hosts rank links by drop blame | data-centre links, no path selection, no partial deployment |
 | PathRater (ad hoc); Tor trust-aware path selection (TAPS) | rate nodes/relays, pick best path | not AS level, no partial deployment |
@@ -100,3 +100,30 @@ Verdict: the contribution stands. Partial-deployment analysis is standard for BG
 Chan et al., BGP-iSec as methodology), and end-host blame/rating exists in other settings (cite 007, PathRater,
 TAPS); none combines delivery-learned trust, path choice over SCION-like candidates and partial deployment, nor an
 attacker that discriminates adopters from non-adopters. Not covered: paywalled full texts.
+
+## Full audit, claim by claim (2026-11-29, before writing the ACNS paper)
+
+All references re-verified (Crossref, arXiv API, RFC Editor, author pages): docs/REFERENCES.md. Corrections made:
+Chan et al. is SIGMETRICS 2006 (was "SIGCOMM"); Beta Reputation author order is Jøsang, Ismail; Talebi et al. is
+IEEE TAC 2018; arXiv 1610.03348 is "Near Optimal Adaptive Shortest Path Routing ... under Adversarial Attack";
+AS-CRED is a 2010 technical report; Lychev et al. conference DOI is 10.1145/2486001.2486010. No existing system named
+"TrustPath" was found (one web search).
+
+New queries this round: similarity/credibility-weighted second-hand reputation; partial deployment of path
+validation; PQ signatures in BGPsec/RPKI/SCION control planes; cheap checks before signature verification (DoS);
+"TrustPath".
+
+| claim | verdict | must cite |
+|---|---|---|
+| C1 partial deployment of delivery-learned trust path selection on an AS topology (H-T1) | novel as a combination; partial-deployment methodology is standard | Lychev 2013, Gill 2011, Chan 2006, BGP-iSec 2024, FC-BGP |
+| C2 adopter-aware (discriminating) attacker defeats adopters' detection but not non-adopters (H-T2) | novel in this setting; discriminating attackers known in tomography | Chiu & He 2020/2021 |
+| C3 partial receipts placed by degree (H-T3) | novel combination; sparse/partial deployment of accountability known | FAIR 2015, FC-BGP, Zhang 2008 (PAAI) |
+| C4 agreement-weighted shared trust under conflicting attackers (H-T4) | mechanism NOT novel (similarity-weighted credibility); only its AS-level partial-deployment behaviour is new | PeerTrust 2004, Buchegger 2004, EigenTrust 2003 |
+| C5 forgetting vs on-off attackers (H-T5-AS) | known problem; robustness check only | TrustGuard 2005 |
+| C6 trust closes 77-82 % of random-to-oracle gap; oracle ceiling (baselines) | evaluation result, no novelty claim needed | - |
+| C7 full CAIDA graph: attacker fraction is not comparable across graph sizes | methodological observation; state it, do not claim it as a contribution | - |
+| C8 PQ (ML-DSA) signatures on ads and reports: 24-51x bytes, > 1 packet | new measurement for a trust-aware path-selection control plane; PQ for RPKI is studied | pqRPKI, draft-yoshikawa-sidrops-pqc-rpki, FIPS 204 |
+| C9 verify-before-policy amplification and its fix | principle known; contribution is the PQ cost figure only | Dong/Liu/Ning 2008, Rangasamy 2011, KeyTrap 2024 |
+
+Paper framing that follows: lead with C1-C3 (the contribution), present C4 as an application of known
+credibility weighting, C5-C9 as robustness, baselines and deployment cost.

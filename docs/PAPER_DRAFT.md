@@ -178,15 +178,82 @@ paths. Only a fraction f of ASes adopt trust-aware selection; hypotheses H-T1 to
 Measurement artefact: the posterior-mean localisation score is biased by attacker position (AUC 0.18-0.24 for
 top-degree attackers that never drop), so localisation is reported as lift over a same-placement placebo.
 
+### 3.1 Baselines: oracle and random path choice (`results/as-B-30seeds/`, 540 runs, full adoption, local policy)
+
+Adopters choose among the same K = 8 valley-free candidates by learned trust, by an oracle that knows the attacker
+set (shortest attacker-free candidate; upper bound), or uniformly at random (lower bound). Delivery:
+
+| attackers | random | trust | oracle | gap closed by trust |
+|---|---|---|---|---|
+| random 2 % | 0.955 | 0.965 | 0.968 | 77 % |
+| random 5 % | 0.925 | 0.945 | 0.951 | 77 % |
+| random 10 % | 0.874 | 0.908 | 0.918 | 77 % |
+| top 2 % | 0.847 | 0.918 | 0.935 | 81 % |
+| top 5 % | 0.736 | 0.829 | 0.849 | 82 % |
+| top 10 % | 0.615 | 0.728 | 0.752 | 82 % |
+
+95 % CI half-widths 0.004-0.009. Learned trust closes 77-82 % of the random-to-oracle gap in every cell, with
+paths as short as the oracle's (3.21-3.26 vs 3.19-3.25 hops; random choice 3.91-3.93). The oracle itself stays
+below 1: with top-degree attackers 6-29 % of its flows still cross an attacker, because no candidate avoids one.
+That ceiling, not learning, limits AS-level trust routing.
+
+### 3.2 The full CAIDA graph (`results/as-FULL-10seeds/`, `results/as-FULL2-10seeds/`, 320 runs, 81,130 ASes)
+
+The subsample keeps the 300 largest transit ASes and 1,000 stubs. On the whole graph (no subsample), "5 % of
+transit ASes" means 645 attackers instead of 14, and placed at the top of the customer-degree ranking they sit on
+almost every path: even the oracle crosses an attacker on 79 % of flows and delivers 0.295 (trust 0.264, random
+0.188). The attacker fraction is therefore not comparable across graph sizes, so we compare with the same absolute
+number of attackers (14, top placement):
+
+| adoption | policy | subsample: adopters / others | full graph: adopters / others |
+|---|---|---|---|
+| 0.1 | local | 0.821 / 0.795 | 0.802 / 0.751 |
+| 0.1 | shared | 0.841 / 0.795 | 0.822 / 0.751 |
+| 0.5 | local | 0.833 / 0.792 | 0.810 / 0.747 |
+| 0.5 | shared | 0.854 / 0.790 | 0.841 / 0.749 |
+| 1.0 | local | 0.829 | 0.806 |
+| 1.0 | shared | 0.850 | 0.841 |
+
+Full-graph CI half-widths 0.013-0.041 (10 seeds; the subsample has 30). Delivery is 0.01-0.04 lower on the full graph,
+where paths are longer (3.9-4.0 vs 3.2 hops), but the adopter advantage is larger (+0.051 to +0.092 vs +0.026 to
++0.064), and with full adoption shared trust reaches the oracle (0.841 vs 0.842; random 0.726; local trust closes 69 %
+of the random-to-oracle gap). The adopter-aware attacker result (H-T2) holds unchanged: adopters 0.979, non-adopters
+0.749. With 14 randomly placed attackers adopters deliver 0.976. So the subsample's conclusions carry over to the
+full graph, provided attackers are counted, not taken as a fraction of transit ASes.
+
+### 3.3 On-off attackers and forgetting (`results/as-G-10seeds/`, 400 runs; H-T5-AS pre-registered in COMPLETION_PLAN.md)
+
+Full adoption, 5 % top-degree attackers, always-on or on-off (period 4/8/16 epochs), decay (success, failure) in
+{(1, 1), (0.9, 0.9), (0.7, 0.7), (0.7, 1), (0.8, 0.95)}. Differences are small, so we report paired differences by
+seed (same traffic and attackers in every arm), mean +/- 95 % CI:
+
+| attacker | policy | sym. 0.7 - none | asym. (0.7, 1) - none | asym. - sym. 0.7 |
+|---|---|---|---|---|
+| always | local | -0.018 +/- 0.004 | -0.011 +/- 0.003 | +0.007 +/- 0.004 |
+| always | shared | -0.002 +/- 0.002 | -0.001 +/- 0.003 | +0.001 +/- 0.002 |
+| on-off 4 | local | -0.006 +/- 0.003 | -0.001 +/- 0.004 | +0.006 +/- 0.003 |
+| on-off 4 | shared | -0.006 +/- 0.003 | +0.004 +/- 0.003 | +0.009 +/- 0.002 |
+| on-off 8 | local | -0.010 +/- 0.002 | -0.005 +/- 0.003 | +0.006 +/- 0.003 |
+| on-off 8 | shared | -0.006 +/- 0.003 | +0.0025 +/- 0.002 | +0.008 +/- 0.003 |
+| on-off 16 | local | -0.009 +/- 0.003 | -0.004 +/- 0.002 | +0.006 +/- 0.003 |
+| on-off 16 | shared | -0.003 +/- 0.002 | +0.003 +/- 0.001 | +0.006 +/- 0.001 |
+
+Against the pre-registration: (a) supported: against always-on attackers no decay is best, and symmetric 0.7 costs
+0.018 with local trust. (b) supported: symmetric forgetting lowers delivery against on-off attackers at every
+period (by 0.003-0.010). (c) partly supported: asymmetric forgetting (forget successes, keep failures) beats symmetric
+0.7 in 7 of 8 cells and beats no decay with shared trust against on-off attackers (+0.0025 to +0.004), but with local
+trust no decay remains best (asymmetric -0.001 to -0.011). All effects are at most 0.018: at AS level, forgetting
+is a second-order choice. Recommendation: no decay with local trust; asymmetric (0.7, 1) with shared trust.
+
 Closest prior work: Zhang et al. (CoNEXT 2008, PAAI-1/2) assume every node on one path participates; Chiu and He
 (IEEE TNSE 2021) choose measurement paths under a budget against a link-manipulating attacker, but with fixed
 shortest-path routing, no end-host path selection and no AS-level topology (docs/NOVELTY_GATE.md).
 
 ## 4. Limitations
-Simulated only; static links; honest outcome reporters; no recommendation sharing; forgetting
-tested only against benign crashes; stretch over fake links reported separately (section 2.A); 10 seeds (30 at AS level). AS level: one subsampled CAIDA
-snapshot, uniform 0.1-1 % link loss, abstract receipts (ack-dropping framing not modelled).
+Simulated only; static links; honest outcome reporters; no recommendation sharing; on-off attackers
+tested at AS level only, with all attackers in phase; stretch over fake links reported separately (section 2.A); 10 seeds (30 at AS level). AS level: one CAIDA snapshot (full graph and
+subsample), uniform 0.1-1 % link loss, abstract receipts (ack-dropping framing not modelled).
 
 ## 5. Next experiments
-Forgetting against on-off attackers; adaptive exploration (explore more when recall is low); badmouthing reporters; larger topologies
-(1,000 nodes); the full CAIDA graph; comparison against SCION-style path choice with path validation.
+Adaptive exploration (explore more when recall is low); badmouthing reporters; larger topologies
+(1,000 nodes); comparison against SCION-style path choice with path validation.

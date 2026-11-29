@@ -61,6 +61,10 @@ class ASConfig:
     # How adopters pick among the K candidates: "trust" (learned), or a baseline: "oracle" (shortest candidate
     # avoiding every attacker, upper bound) or "random" (uniform, multipath without learning, lower bound).
     chooser: str = "trust"
+    # Forgetting, applied to every trust table once per epoch: success evidence decays by decay_pos, failure
+    # evidence by decay_neg (1.0 = never forget). Not supported with the agreement policy.
+    decay_pos: float = 1.0
+    decay_neg: float = 1.0
 
 
 @lru_cache(maxsize=1)
@@ -93,6 +97,10 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError(f"attacker in {ATTACKERS}, policy in {POLICIES}, chooser in {CHOOSERS}")
     if cfg.policy == "agreement" and cfg.receipt_frac > 0:
         raise ValueError("agreement policy supports e2e evidence only")
+    if cfg.policy == "agreement" and (cfg.decay_pos, cfg.decay_neg) != (1.0, 1.0):
+        raise ValueError("agreement policy does not support decay")
+    if not (0.0 < cfg.decay_pos <= 1.0 and 0.0 < cfg.decay_neg <= 1.0):
+        raise ValueError("decay_pos and decay_neg must be in (0, 1]")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -180,6 +188,9 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     for epoch in range(cfg.epochs):
         if agree is not None:
             agree.refresh()
+        if epoch and (cfg.decay_pos, cfg.decay_neg) != (1.0, 1.0):
+            for tb in [pooled, *tables.values()]:
+                tb.decay(cfg.decay_pos, cfg.decay_neg)
         measuring = epoch >= cfg.warmup
         for _ in range(cfg.flows_per_epoch):
             src = flow_rng.choice(sources)

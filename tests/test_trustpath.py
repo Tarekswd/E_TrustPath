@@ -108,6 +108,23 @@ class TrustMath(unittest.TestCase):
         t.decay(1.0)
         self.assertEqual((t.alpha[1], t.beta[1]), (2.0, 1.0))
 
+    def test_decay_reaches_failure_only_nodes_and_can_be_asymmetric(self):
+        t = TrustTable("e2e")
+        t.record([7], False, None)  # node 7 has failure evidence only (beta 2, no alpha entry)
+        t.decay(0.5)
+        self.assertEqual(t.beta[7], 1.5)
+        t.record([8], True, None)
+        t.record([8], False, None)  # alpha 2, beta 2
+        t.decay(0.5, 1.0)  # forget successes, keep failures
+        self.assertEqual((t.alpha[8], t.beta[8], t.beta[7]), (1.5, 2.0, 1.5))
+        a, b = TrustTable("e2e"), TrustTable("e2e")
+        for x in (a, b):
+            x.record([9], True, None)
+            x.record([9], False, None)
+        a.decay(0.8)
+        b.decay(0.8, 0.8)  # pos = neg equals symmetric decay
+        self.assertEqual((a.alpha[9], a.beta[9]), (b.alpha[9], b.beta[9]))
+
 
 class ForgettingAndExploration(unittest.TestCase):
     def _cfg(self, **kw):

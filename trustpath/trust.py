@@ -28,11 +28,13 @@ class TrustTable:
     def observations(self, v: int) -> float:
         return self.alpha[v] + self.beta[v] - 2.0
 
-    def decay(self, gamma: float) -> None:
-        """Forgetting: shrink accumulated evidence towards the Beta(1, 1) prior (gamma = 1 keeps everything)."""
-        for v in self.alpha:
+    def decay(self, gamma: float, gamma_neg: float | None = None) -> None:
+        """Forgetting: shrink accumulated evidence towards the Beta(1, 1) prior (gamma = 1 keeps everything).
+        With `gamma_neg`, failure evidence (beta) decays at its own rate: asymmetric forgetting."""
+        g_neg = gamma if gamma_neg is None else gamma_neg
+        for v in set(self.alpha) | set(self.beta):  # a node with only failure evidence has no alpha entry
             self.alpha[v] = 1.0 + gamma * (self.alpha[v] - 1.0)
-            self.beta[v] = 1.0 + gamma * (self.beta[v] - 1.0)
+            self.beta[v] = 1.0 + g_neg * (self.beta[v] - 1.0)
 
     def record(self, intermediates: list[int], delivered: bool, dropped_at: int | None, weight: float = 1.0) -> None:
         """`weight` scales the evidence (1.0 = one full observation)."""

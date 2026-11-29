@@ -83,3 +83,13 @@ def test_baseline_choosers_bound_trust():
     assert repr(run(ASConfig(**base, chooser="random"), TINY)) == repr(rand)  # seeded (repr: nan != nan)
     with pytest.raises(ValueError):
         run(ASConfig(**base, chooser="x"), TINY)
+
+
+def test_decay_options():
+    base = dict(seed=3, adopt_frac=1.0, mal_frac=0.34, attacker="on_off", period=2, **SMALL)
+    plain = run(ASConfig(**base), TINY)
+    assert repr(run(ASConfig(**base, decay_pos=1.0, decay_neg=1.0), TINY)) == repr(plain)  # 1.0 = off
+    assert run(ASConfig(**base, decay_pos=0.7, decay_neg=1.0), TINY)["flows"] == plain["flows"]
+    for bad in (dict(policy="agreement", decay_pos=0.9), dict(decay_neg=0.0), dict(decay_pos=1.5)):
+        with pytest.raises(ValueError):
+            run(ASConfig(**{**base, **bad}), TINY)

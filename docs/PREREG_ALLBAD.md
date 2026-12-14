@@ -52,3 +52,9 @@ effect (every packet is dropped with the same probability). Overhead 1 + d repor
 ## Families for Holm correction
 H-A1, H-A2, H-A3, H-A4, H-A5 are separate families. Any change to cells, parameters or tests after the first run is
 recorded in this file with its reason.
+
+## Deviations and additions (after the grid A runs, 2026-12-14)
+- Grid A was run exactly as above (as-A-30seeds, 2,040 runs); no cell, parameter or test was changed.
+- EXPLORATORY grid A0, added after seeing grid A: H-A4 showed the same conviction effect at g = 0.05 and
+  g = 0.25, so A0 repeats the H-A4 cells with g = 0 (no receipts) to ask whether receipts are needed at all. Its
+  results are reported as exploratory and are not part of any pre-registered family.

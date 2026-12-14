@@ -1,0 +1,8 @@
+date_utc: 2026-12-14T06:59:21Z
+grid: N1
+runs: 120 (30 seeds), wall time of last session 136 s
+git: 4d6b173bb0e745f25c18b8680dc4260eb205b3bc
+topology: CAIDA AS relationships serial-2 20261101.as-rel2.txt.bz2
+python: 3.12.3 (Linux-6.6.87.2-microsoft-standard-WSL2-x86_64-with-glibc2.39)
+networkx: 3.7, numpy: 2.5.5
+all metrics are simulated

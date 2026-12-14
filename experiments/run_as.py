@@ -12,7 +12,8 @@ grid:
   G   on-off attackers vs (asymmetric) forgetting, full adoption
   S   sensitivity: trust penalty x K candidate paths
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
-  A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)\n  B   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
+  A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
+  B   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/

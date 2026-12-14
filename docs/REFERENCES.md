@@ -86,3 +86,13 @@ publisher/author page named in brackets. Use these exact titles, authors and ven
 
 ## Data
 - CAIDA AS Relationships dataset (serial-2, 2026-11-01 snapshot), used under the CAIDA Acceptable Use Agreement.
+
+## Added 2026-12-14 (Section V-G, all candidates bad); metadata from Crossref, abstracts from OpenAlex/Semantic Scholar
+- Andersen, Balakrishnan, Kaashoek, Morris. Resilient Overlay Networks. SOSP 2001, 131-145. doi:10.1145/502034.502048 (abstract read)
+- Andersen, Snoeren, Balakrishnan. Best-path vs. multi-path overlay routing. IMC 2003. doi:10.1145/948205.948218 (abstract read: losses on different paths between the same hosts are nearly as correlated as on one path)
+- Ayanoglu, I, Gitlin, Mazo. Diversity coding ... IEEE Trans. Commun. 41(11):1677-1686, 1993. doi:10.1109/26.241748 (abstract read: link failures as an erasure channel)
+- Lou, Liu, Zhang, Fang. SPREAD: Improving network security by multipath routing in MANETs. Wireless Networks 15(3):279-294. doi:10.1007/s11276-007-0039-4 (TITLE ONLY: no abstract available)
+- Calder, Flavel, Katz-Bassett, Mahajan, Padhye. Analyzing the Performance of an Anycast CDN. IMC 2015, 531-537. doi:10.1145/2815675.2815717 (abstract read)
+- Andersen, Balakrishnan, Feamster, Koponen, Moon, Shenker. Accountable Internet Protocol (AIP). SIGCOMM 2008, 339-350. doi:10.1145/1402958.1402997 (abstract read)
+- Piotrowska, Hayes, Elahi, Meiser, Danezis. The Loopix Anonymity System. arXiv:1703.00536, 2017 (abstract read: cover traffic; loops of traffic against active attacks)
+- Bu, Laird, Yang, Cheng, Luo, Li, Ren. Unveiling the Mystery of Internet Packet Forwarding: A Survey of Network Path Validation. ACM Comput. Surv. 53(5):1-34, 2020. doi:10.1145/3409796 (abstract read)

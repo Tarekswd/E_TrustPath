@@ -1,4 +1,4 @@
-"""Summarise TrustPath raw.csv: mean and 95% t-confidence interval across seeds for each configuration.
+"""Summarise E-TrustPath raw.csv: mean and 95% t-confidence interval across seeds for each configuration.
 Stdlib only; plots need matplotlib and are skipped without it.
 
 Usage: python experiments/analyze.py <raw.csv> <out_dir>
@@ -42,7 +42,7 @@ def ci(xs):
 def main(raw, out):
     rows = list(csv.DictReader(open(raw, newline="")))
     out = Path(out)
-    lines = ["# TrustPath results (SIMULATED)\n", f"Source `{Path(raw).name}`: {len(rows)} runs. Cells: mean +/- 95% CI half-width across seeds.\n"]
+    lines = ["# E-TrustPath results (SIMULATED)\n", f"Source `{Path(raw).name}`: {len(rows)} runs. Cells: mean +/- 95% CI half-width across seeds.\n"]
     table = defaultdict(dict)
     for scen, keys in KEYS.items():
         groups = defaultdict(list)
@@ -84,7 +84,7 @@ def main(raw, out):
         ax.set_ylabel(f"{label} (simulated)")
         ax.grid(alpha=0.3)
     axes[0].legend(fontsize=8)
-    fig.suptitle("TrustPath scenario A: 100-node random geometric topologies")
+    fig.suptitle("E-TrustPath scenario A: 100-node random geometric topologies")
     fig.tight_layout()
     fig.savefig(out / "scenario_A.png", dpi=130)
     print(f"wrote {out / 'scenario_A.png'}")

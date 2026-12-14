@@ -26,7 +26,7 @@ def main(raw, out):
     groups = defaultdict(list)
     for r in rows:
         groups[tuple(r.get(k, "") for k in varying)].append(r)
-    lines = ["# TrustPath AS-level results (SIMULATED)\n",
+    lines = ["# E-TrustPath AS-level results (SIMULATED)\n",
              f"Source `{Path(raw).name}`: {len(rows)} runs, {rows[0]['n_ases']} ASes. Cells: mean +/- 95% CI half-width across seeds.\n",
              "| " + " | ".join(varying + ["n"] + metrics) + " |", "|" + "---|" * (len(varying) + 1 + len(metrics))]
     for g in sorted(groups, key=lambda t: tuple(float(x) if x.replace(".", "").isdigit() else x for x in t)):

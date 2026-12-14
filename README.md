@@ -1,4 +1,4 @@
-# TrustPath (E_TrustPath)
+# E-TrustPath (Elastic TrustPath)
 
 A reproducible **simulator** for trust-aware path selection. It asks whether choosing paths by *observed*
 forwarding behaviour, rather than by advertised metrics, reduces how often traffic crosses compromised or
@@ -55,7 +55,7 @@ Not modelled: queueing, congestion, dynamic link metrics, BGP policy, inter-doma
 real packet forwarding.
 
 ## Relation to existing work (to be verified against the literature before any claim)
-- **SCION** provides path-aware routing with authenticated path segments and endhost path choice. TrustPath's
+- **SCION** provides path-aware routing with authenticated path segments and endhost path choice. E-TrustPath's
   question is orthogonal: *which* authenticated path to choose given observed forwarding behaviour.
 - **Secure routing (S-BGP, BGPsec, RPKI)** authenticates route announcements but does not measure forwarding
   behaviour.

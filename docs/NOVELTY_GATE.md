@@ -88,7 +88,7 @@ Queries (web search): partial deployment + trust-aware path selection + SCION/re
 inter-domain routing with incremental deployment and packet-dropping ASes; end hosts learning which ASes drop
 packets; "adopter-aware" attackers under partial deployment.
 
-| work | what it does | overlap with TrustPath |
+| work | what it does | overlap with E-TrustPath |
 |---|---|---|
 | Gill et al. (S*BGP partial deployment); Chan et al., SIGMETRICS 2006 (adoptability); BGP-iSec, NDSS 2024 | partial deployment of control-plane route authentication, downgrade attacks on non-adopters | partial-deployment methodology; control plane only, no data-plane trust learning |
 | AS-CRED; distributed reputation for cooperative routing protection (abstracts) | reputation of ASes from BGP announcements, incrementally deployable | control-plane reputation, not delivery-based path choice |
@@ -107,11 +107,11 @@ All references re-verified (Crossref, arXiv API, RFC Editor, author pages): docs
 Chan et al. is SIGMETRICS 2006 (was "SIGCOMM"); Beta Reputation author order is Jøsang, Ismail; Talebi et al. is
 IEEE TAC 2018; arXiv 1610.03348 is "Near Optimal Adaptive Shortest Path Routing ... under Adversarial Attack";
 AS-CRED is a 2010 technical report; Lychev et al. conference DOI is 10.1145/2486001.2486010. No existing system named
-"TrustPath" was found (one web search).
+"E-TrustPath" was found (one web search).
 
 New queries this round: similarity/credibility-weighted second-hand reputation; partial deployment of path
 validation; PQ signatures in BGPsec/RPKI/SCION control planes; cheap checks before signature verification (DoS);
-"TrustPath".
+"E-TrustPath".
 
 | claim | verdict | must cite |
 |---|---|---|

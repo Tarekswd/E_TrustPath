@@ -1,4 +1,4 @@
-# TrustPath - Research Position
+# E-TrustPath - Research Position
 
 ## Research questions (from the project brief) and how v0 addresses them
 | # | Question | v0 status |

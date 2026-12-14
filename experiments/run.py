@@ -1,4 +1,4 @@
-"""Single command to reproduce all TrustPath experiments:
+"""Single command to reproduce all E-TrustPath experiments:
 
     python3 experiments/run.py [seeds=10] [out_root=results] [scenario_prefix]
 

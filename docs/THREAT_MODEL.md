@@ -1,4 +1,4 @@
-# TrustPath - Threat Model
+# E-TrustPath - Threat Model
 
 ## Adversary
 Controls a fraction f of nodes, including their keys. Malicious nodes may drop, selectively drop, lie in their

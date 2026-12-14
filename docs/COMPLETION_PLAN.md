@@ -1,13 +1,13 @@
-# TrustPath completion plan
+# E-TrustPath completion plan
 
-Written 2026-11-27. Goal: take TrustPath from a working simulation study (sections 1-3 of PAPER_DRAFT.md) to a
+Written 2026-11-27. Goal: take E-TrustPath from a working simulation study (sections 1-3 of PAPER_DRAFT.md) to a
 submission-ready paper with complete adversary coverage, realistic scale and baselines. Every phase lists what to
 build, which files change, the tests that must exist, the experiment grid, and when the phase is done.
 
 Runtime figures are estimates unless marked measured. Measured reference: the 100-node grid ran 780 runs in 652 s
 on 15 worker processes (results/20261127T144224Z/environment.txt).
 
-## 0. Where TrustPath stands
+## 0. Where E-TrustPath stands
 
 Built and measured:
 - 100-node random geometric graphs; signed, bidirectionally confirmed link ads; blackhole, grayhole and
@@ -254,7 +254,7 @@ Caveat fixed in advance: 30 epochs with 10 warm-up epochs give only about one me
 
 Total core: about 12-18 working days of agent time plus compute, not counting review cycles.
 
-## Definition of done for TrustPath
+## Definition of done for E-TrustPath
 
 - Every pre-registered hypothesis H-T1 to H-T8 has a supported / not supported verdict with CIs and a paired test.
 - The paper has no [TODO] markers, and every number cites a results folder.

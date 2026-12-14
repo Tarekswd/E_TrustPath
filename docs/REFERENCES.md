@@ -1,4 +1,4 @@
-# TrustPath verified bibliography (2026-11-29)
+# E-TrustPath verified bibliography (2026-11-29)
 
 Every entry was checked on 2026-11-29 against Crossref (api.crossref.org), the arXiv API, the RFC Editor, or the
 publisher/author page named in brackets. Use these exact titles, authors and venues in the paper.

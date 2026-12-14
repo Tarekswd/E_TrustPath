@@ -174,6 +174,13 @@ def grid(name, seeds):
                     yield ASConfig(seed=s, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker="adopter_aware",
                                    receipt_frac=0.05, receipt_placement="top", convict_tau=0.5, probes=p,
                                    probe_judge=True)
+        elif name == "C":
+            # H-C1 confirmation (docs/PREREG_CONFIRM.md): N1's cells plus the p = 0 baseline on NEW seeds 31-60.
+            for m in (0.05, 0.1):
+                for p in (0.0, 0.1, 0.5):
+                    yield ASConfig(seed=s + 30, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker="adopter_aware",
+                                   receipt_frac=0.05, receipt_placement="top", convict_tau=0.5, probes=p,
+                                   probe_judge=True)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

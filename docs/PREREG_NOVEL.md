@@ -48,3 +48,6 @@ H-B1, H-B2, H-B3 are separate Holm families. Changes after the first run are rec
   families.
 - The unit test for copies on demand was changed after the tiny test graph turned out to have no node-disjoint second
   candidate: it now checks that copies on demand then behave exactly like one copy.
+- The grid was first registered under the name "B", which an existing grid (baselines) already used; that branch was
+  unreachable, so the first launch ran nothing new (it found the 540 published baseline runs done and only rewrote
+  their environment.txt, which was restored from git). The grid is now named "N"; cells and parameters are unchanged.

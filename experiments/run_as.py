@@ -13,7 +13,7 @@ grid:
   S   sensitivity: trust penalty x K candidate paths
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
   A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
-  B   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
+  N   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -152,7 +152,7 @@ def grid(name, seeds):
                     for att in ("always", "adopter_aware"):
                         yield ASConfig(seed=s, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker=att,
                                        receipt_frac=0.0, convict_tau=tau)
-        elif name == "B":
+        elif name == "N":
             # H-B1..H-B3 exactly as pre-registered in docs/PREREG_NOVEL.md, plus the exploratory arm B3x declared there.
             for m in (0.05, 0.1):
                 base = dict(seed=s, mal_placement="top", mal_frac=m)

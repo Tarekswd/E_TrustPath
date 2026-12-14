@@ -33,7 +33,7 @@ from .trust import TrustTable
 PENALTY = 5.0  # as routing.py: cost = hops + PENALTY * sum(-log trust)
 MIN_OBS = 3.0  # observations before an AS counts for the localisation metric
 DATA = Path(__file__).resolve().parent.parent / "data" / "20261101.as-rel2.txt.bz2"
-ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting")
+ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting", "budget")
 POLICIES = ("local", "shared", "agreement")
 CHOOSERS = ("trust", "oracle", "random")
 
@@ -67,6 +67,14 @@ class ASConfig:
     # evidence by decay_neg (1.0 = never forget). Not supported with the agreement policy.
     decay_pos: float = 1.0
     decay_neg: float = 1.0
+    # When every candidate is bad (docs/PREREG_ALLBAD.md). All off by default: the published runs are unchanged.
+    shards: int = 1  # H-A2: adopters send n shards on the n best node-disjoint candidates ...
+    shards_needed: int = 1  # ... and the flow is delivered if at least k arrive (copies: k = 1; erasure code: k > 1)
+    replicas: int = 1  # H-A3: each destination has R replica ASes; adopters choose among the candidates to all
+    convict_tau: float = 0.0  # H-A4: 0 = off; else convict an AS whose pooled failure share reaches tau ...
+    convict_min_obs: float = 20.0  # ... after at least this many observations; convicted attackers stop dropping
+    decoys: int = 0  # H-A5: adopters send d indistinguishable decoys with every real packet, on the same path
+    budget: int = 5  # attacker "budget": each malicious AS drops at most this many packets per epoch
 
 
 @lru_cache(maxsize=1)
@@ -105,6 +113,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError("penalty must be >= 0 and k_paths >= 1")
     if not (0.0 < cfg.decay_pos <= 1.0 and 0.0 < cfg.decay_neg <= 1.0):
         raise ValueError("decay_pos and decay_neg must be in (0, 1]")
+    if not (1 <= cfg.shards_needed <= cfg.shards) or (cfg.multipath and cfg.shards > 1):
+        raise ValueError("need 1 <= shards_needed <= shards, and multipath only with shards = 1")
+    if cfg.replicas < 1 or cfg.decoys < 0 or cfg.budget < 0 or not 0.0 <= cfg.convict_tau <= 1.0:
+        raise ValueError("replicas >= 1, decoys >= 0, budget >= 0, convict_tau in [0, 1]")
+    if cfg.convict_tau > 0 and cfg.policy == "agreement":
+        raise ValueError("conviction uses receipt evidence, which the agreement policy does not support")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -146,8 +160,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         else:
             tb.record_split(*blame(path, drop_idx, receipting))
 
+    convicted: set[int] = set()  # H-A4: ASes proven to drop; convicted attackers stop dropping
+    first_conviction = -1
+    spent: dict[int, int] = {}  # attacker "budget": packets dropped by each malicious AS in the current epoch
+
     def attacks(a: int, src: int, epoch: int) -> bool:
-        if a not in malicious:
+        if a not in malicious or a in convicted:
             return False
         if cfg.attacker == "on_off":
             return epoch % cfg.period < cfg.period // 2
@@ -164,7 +182,13 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             if i == len(path) - 1:
                 return True, i
             if attacks(path[i], src, epoch) and prng.random() < cfg.drop:
-                return False, i
+                if cfg.attacker != "budget":
+                    return False, i
+                # Stealth budget: the attacker cannot tell decoys from data, so it spends its budget on whatever
+                # arrives first in the epoch.
+                if spent.get(path[i], 0) < cfg.budget:
+                    spent[path[i]] = spent.get(path[i], 0) + 1
+                    return False, i
         return True, len(path) - 1
 
     def choose(src: int, cands: list[tuple[int, ...]]) -> list[tuple[int, ...]]:
@@ -180,6 +204,17 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             ranked = choose_rng.sample(cands, len(cands))
         else:
             ranked = sorted(cands, key=lambda p: (cost(p), len(p), p))
+        if cfg.shards > 1:
+            # H-A2: the best mutually node-disjoint candidates, greedily in rank order; if fewer than n exist, the
+            # chosen ones carry several shards each (cyclically).
+            picked, used = [], set()
+            for p in ranked:
+                if not used & set(p[1:-1]):
+                    picked.append(p)
+                    used |= set(p[1:-1])
+                if len(picked) == cfg.shards:
+                    break
+            return [picked[i % len(picked)] for i in range(cfg.shards)]
         if not cfg.multipath:
             return ranked[:1]
         first = set(ranked[0][1:-1])
@@ -190,37 +225,82 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     choose_rng = random.Random(cfg.seed * 7919 + 3)  # used only by chooser="random": other runs are unchanged
     stats = {grp: [0, 0, 0] for grp in ("adopter", "other")}  # sent, delivered, exposed
     hops, copies, unreachable = [], 0, 0
+    packets = 0  # real packets and decoys sent (overhead)
+    allbad = [0, 0]  # adopters' flows with no attacker-free candidate: sent, delivered
+    decoy_rng = random.Random(cfg.seed * 7919 + 4)  # used only with decoys > 0: other runs are unchanged
+    replica_of: dict[int, list[int]] = {}
+
+    def replicas(dst: int) -> list[int]:
+        if dst not in replica_of:
+            others = [a for a in nodes if a != dst]
+            extra = random.Random(f"{cfg.seed}-replica-{dst}").sample(others, min(cfg.replicas - 1, len(others)))
+            replica_of[dst] = [dst, *extra]
+        return replica_of[dst]
+
     for epoch in range(cfg.epochs):
         if agree is not None:
             agree.refresh()
         if epoch and (cfg.decay_pos, cfg.decay_neg) != (1.0, 1.0):
             for tb in [pooled, *tables.values()]:
                 tb.decay(cfg.decay_pos, cfg.decay_neg)
+        spent.clear()
         measuring = epoch >= cfg.warmup
         for _ in range(cfg.flows_per_epoch):
             src = flow_rng.choice(sources)
             dst = flow_rng.choice(nodes)
             if dst == src:
                 continue
-            cands = pf.paths(src, dst)
+            if cfg.replicas > 1:
+                # H-A3: candidates to every replica; sorted by length so that non-adopters take the nearest (anycast)
+                cands = sorted((p for r in replicas(dst) if r != src for p in pf.paths(src, r)), key=lambda p: (len(p), p))
+            else:
+                cands = pf.paths(src, dst)
             grp = "adopter" if src in adopters else "other"
             if not cands:
                 unreachable += measuring
                 continue
             chosen = choose(src, cands)
-            ok_any = False
+            ok_any, arrived, flow_packets = False, 0, 0
             for p in chosen:
-                ok, di = forward(p, src, epoch, pkt_rng)
+                if cfg.decoys and src in adopters:
+                    # H-A5: the real packet and d decoys on the same path, in random order; decoys are not evidence
+                    order = [True] + [False] * cfg.decoys
+                    decoy_rng.shuffle(order)
+                    for real in order:
+                        res = forward(p, src, epoch, pkt_rng)
+                        if real:
+                            ok, di = res
+                    flow_packets += cfg.decoys
+                else:
+                    ok, di = forward(p, src, epoch, pkt_rng)
+                flow_packets += 1
                 ok_any |= ok
+                arrived += ok
                 if src in adopters:
                     record(src, p, ok, di)
+            delivered = arrived >= cfg.shards_needed if cfg.shards > 1 else ok_any
             if measuring:
                 st = stats[grp]
                 st[0] += 1
-                st[1] += ok_any
+                st[1] += delivered
                 st[2] += any(a in malicious for a in chosen[0][1:-1])
                 hops.append(len(chosen[0]) - 1)
                 copies += len(chosen)
+                packets += flow_packets
+                if src in adopters and all(any(a in malicious for a in p[1:-1]) for p in cands):
+                    allbad[0] += 1
+                    allbad[1] += delivered
+        if cfg.convict_tau > 0:
+            # H-A4: pooled receipt-narrowed evidence of the adopters; convictions are permanent
+            tbs = [pooled] if cfg.policy == "shared" else [tables[s] for s in adopters if s in tables]
+            for a in transit:
+                if a in convicted:
+                    continue
+                al = sum(t.alpha[a] - 1.0 for t in tbs if a in t.alpha)
+                be = sum(t.beta[a] - 1.0 for t in tbs if a in t.beta)
+                if al + be >= cfg.convict_min_obs and be / (al + be) >= cfg.convict_tau:
+                    convicted.add(a)
+                    first_conviction = epoch if first_conviction < 0 else first_conviction
 
     # Localisation: adopters' combined evidence on observed transit ASes.
     alpha: dict[int, float] = {}
@@ -270,6 +350,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         "exposure_others": ratio(2, "other"),
         "mean_hops": statistics.fmean(hops) if hops else float("nan"),
         "copies_per_flow": copies / sent if sent else float("nan"),
+        "packets_per_flow": packets / sent if sent else float("nan"),
+        "allbad_share_adopters": allbad[0] / stats["adopter"][0] if stats["adopter"][0] else float("nan"),
+        "delivery_allbad_adopters": allbad[1] / allbad[0] if allbad[0] else float("nan"),
+        "convicted_true": len(convicted & malicious),
+        "convicted_false": len(convicted - malicious),
+        "first_conviction_epoch": first_conviction,
         "unreachable": unreachable,
         "loc_auc": auc,
         "loc_auc_mle": auc_mle,

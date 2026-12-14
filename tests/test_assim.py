@@ -107,3 +107,57 @@ def test_penalty_zero_means_shortest_candidate():
     r0 = run(ASConfig(**base, penalty=0.0), TINY)
     none = run(ASConfig(**{**base, "adopt_frac": 0.0}), TINY)  # nobody adopts: everyone takes the shortest candidate
     assert r0["delivery_adopters"] == none["delivery_others"]  # penalty 0: trust is ignored, same paths and packets
+
+
+# --- When every candidate is bad (docs/PREREG_ALLBAD.md) -----------------------------------------------------------
+ALLBAD = dict(seed=3, adopt_frac=1.0, mal_frac=0.34, drop=1.0, **SMALL)
+
+
+def test_allbad_options_off_by_default():
+    plain = run(ASConfig(**ALLBAD), TINY)
+    off = run(ASConfig(**ALLBAD, shards=1, shards_needed=1, replicas=1, convict_tau=0.0, decoys=0), TINY)
+    assert repr(off) == repr(plain)
+    assert plain["convicted_true"] == plain["convicted_false"] == 0 and plain["first_conviction_epoch"] == -1
+    assert plain["packets_per_flow"] == 1.0
+
+
+def test_allbad_option_validation():
+    for bad in (dict(shards=2, shards_needed=3), dict(shards_needed=0), dict(shards=2, multipath=True),
+                dict(replicas=0), dict(decoys=-1), dict(budget=-1), dict(convict_tau=1.5),
+                dict(policy="agreement", convict_tau=0.5)):
+        with pytest.raises(ValueError):
+            run(ASConfig(**{**ALLBAD, **bad}), TINY)
+
+
+def test_shards_and_decoys_overhead():
+    assert run(ASConfig(**ALLBAD, shards=3), TINY)["copies_per_flow"] == 3.0
+    assert run(ASConfig(**ALLBAD, shards=4, shards_needed=2), TINY)["packets_per_flow"] == 4.0
+    assert run(ASConfig(**ALLBAD, decoys=3), TINY)["packets_per_flow"] == 4.0
+
+
+def test_budget_attacker_bounds():
+    # The budget attacker draws the same random numbers as "always": a zero budget never drops (= drop 0) and an
+    # unlimited budget is the "always" attacker.
+    base = {**ALLBAD, "drop": 0.8}
+    zero = run(ASConfig(**{**base, "attacker": "budget", "budget": 0}), TINY)
+    never = run(ASConfig(**{**base, "drop": 0.0}), TINY)
+    unlimited = run(ASConfig(**{**base, "attacker": "budget", "budget": 10**9}), TINY)
+    always = run(ASConfig(**base), TINY)
+    for key in ("delivery_adopters", "exposure_adopters", "loc_auc"):
+        assert repr(zero[key]) == repr(never[key])
+        assert repr(unlimited[key]) == repr(always[key])
+
+
+def test_replicas_never_increase_allbad_share():
+    one = run(ASConfig(**ALLBAD), TINY)
+    three = run(ASConfig(**ALLBAD, replicas=3), TINY)
+    assert three["allbad_share_adopters"] <= one["allbad_share_adopters"]
+
+
+def test_conviction():
+    rec = dict(receipt_frac=1.0, convict_tau=0.5, convict_min_obs=5.0)
+    r = run(ASConfig(**ALLBAD, **rec), TINY)
+    assert r["convicted_true"] == 1 and r["first_conviction_epoch"] >= 0
+    # adopters never see the adopter-aware attacker drop, so their evidence cannot convict it
+    aa = run(ASConfig(**{**ALLBAD, "attacker": "adopter_aware"}, **rec), TINY)
+    assert aa["convicted_true"] == 0

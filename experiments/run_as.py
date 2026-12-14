@@ -12,6 +12,7 @@ grid:
   G   on-off attackers vs (asymmetric) forgetting, full adoption
   S   sensitivity: trust penalty x K candidate paths
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
+  A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -121,6 +122,27 @@ def grid(name, seeds):
                 for chooser in ("oracle", "random"):
                     yield ASConfig(**full, mal_count=count, adopt_frac=1.0, chooser=chooser)
             yield ASConfig(**{**full, "mal_placement": "random"}, mal_count=14, adopt_frac=1.0)
+        elif name == "A":
+            # When every candidate is bad: H-A1..H-A5 exactly as pre-registered in docs/PREREG_ALLBAD.md.
+            for m in (0.05, 0.1):
+                base = dict(seed=s, mal_placement="top", mal_frac=m)
+                for k in (8, 16, 32):  # H-A1
+                    for chooser in ("trust", "oracle"):
+                        yield ASConfig(**base, adopt_frac=1.0, k_paths=k, chooser=chooser)
+                for n, need in ((1, 1), (2, 1), (3, 1), (4, 2), (6, 3)):  # H-A2
+                    yield ASConfig(**base, adopt_frac=1.0, shards=n, shards_needed=need)
+                for r in (1, 2, 4):  # H-A3
+                    for f in (0.5, 1.0):
+                        yield ASConfig(**base, adopt_frac=f, replicas=r)
+                    yield ASConfig(**base, adopt_frac=1.0, replicas=r, chooser="oracle")
+                for g in (0.05, 0.25):  # H-A4
+                    for tau in (0.0, 0.5):
+                        for att in ("always", "adopter_aware"):
+                            yield ASConfig(**base, adopt_frac=0.5, attacker=att, receipt_frac=g,
+                                           receipt_placement="top", convict_tau=tau)
+                for att in ("budget", "always"):  # H-A5
+                    for d in (0, 1, 3):
+                        yield ASConfig(**base, adopt_frac=1.0, attacker=att, decoys=d)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

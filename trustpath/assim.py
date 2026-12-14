@@ -80,6 +80,7 @@ class ASConfig:
     liar_frac: float = 0.0  # H-B2: fraction of adopters that frame honest target ASes
     liar_targets: int = 5  # H-B2: the honest non-core transit ASes with the highest customer degree are framed
     copy_on_demand: bool = False  # H-B3: send a second disjoint copy only when the best candidate looks bad
+    probe_judge: bool = False  # exploratory N1: keep probe evidence in its own pooled table, judged on its own
 
 
 @lru_cache(maxsize=1)
@@ -273,6 +274,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     decoy_rng = random.Random(cfg.seed * 7919 + 4)  # used only with decoys > 0: other runs are unchanged
     probe_rng = random.Random(cfg.seed * 7919 + 5)  # used only with probes > 0
     probes_sent = 0
+    probe_table = TrustTable("e2e")  # used only with probe_judge
     replica_of: dict[int, list[int]] = {}
 
     def replicas(dst: int) -> list[int]:
@@ -327,7 +329,15 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 # H-B1: a disguised probe on the adopter's path; evidence only, not data. Its own random stream keeps
                 # the real packets' draws unchanged.
                 pok, pdi = forward(chosen[0], src, epoch, probe_rng, disguised=True)
-                record(src, chosen[0], pok, pdi)
+                if cfg.probe_judge:
+                    # N1: probe evidence apart from real traffic, so the attacker's good treatment of adopters'
+                    # real packets cannot dilute it
+                    if pok:
+                        probe_table.record(list(chosen[0][1:-1]), True, None)
+                    else:
+                        probe_table.record_split(*blame(chosen[0], pdi, receipting))
+                else:
+                    record(src, chosen[0], pok, pdi)
                 probes_sent += measuring
             delivered = arrived >= cfg.shards_needed if cfg.shards > 1 else ok_any
             if measuring:
@@ -352,6 +362,11 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 if al + be >= cfg.convict_min_obs and be / (al + be) >= cfg.convict_tau:
                     convicted.add(a)
                     first_conviction = epoch if first_conviction < 0 else first_conviction
+                elif cfg.probe_judge:
+                    pa, pb = probe_table.alpha.get(a, 1.0) - 1.0, probe_table.beta.get(a, 1.0) - 1.0
+                    if pa + pb >= cfg.convict_min_obs and pb / (pa + pb) >= cfg.convict_tau:
+                        convicted.add(a)
+                        first_conviction = epoch if first_conviction < 0 else first_conviction
 
     # Localisation: adopters' combined evidence on observed transit ASes.
     alpha: dict[int, float] = {}

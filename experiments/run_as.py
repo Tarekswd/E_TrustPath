@@ -167,6 +167,13 @@ def grid(name, seeds):
                     yield ASConfig(**base, adopt_frac=1.0, policy=policy)
                     yield ASConfig(**base, adopt_frac=1.0, policy=policy, copy_on_demand=True)
                     yield ASConfig(**base, adopt_frac=1.0, policy=policy, shards=2)
+        elif name == "N1":
+            # EXPLORATORY (declared in docs/PREREG_NOVEL.md before running): H-B1 cells with probes judged apart.
+            for m in (0.05, 0.1):
+                for p in (0.1, 0.5):
+                    yield ASConfig(seed=s, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker="adopter_aware",
+                                   receipt_frac=0.05, receipt_placement="top", convict_tau=0.5, probes=p,
+                                   probe_judge=True)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

@@ -197,3 +197,12 @@ def test_copy_on_demand_without_disjoint_alternative_is_single_path():
     single = run(ASConfig(**ALLBAD), TINY)
     for key in ("delivery_adopters", "copies_per_flow", "exposure_adopters", "loc_auc"):
         assert repr(r[key]) == repr(single[key])
+
+
+def test_probe_judge_off_by_default_and_judges_probes_apart():
+    base = {**ALLBAD, "attacker": "adopter_aware", "receipt_frac": 1.0, "convict_tau": 0.5, "convict_min_obs": 5.0,
+            "probes": 0.5}
+    plain = run(ASConfig(**base), TINY)
+    assert repr(run(ASConfig(**base, probe_judge=False), TINY)) == repr(plain)
+    judged = run(ASConfig(**base, probe_judge=True), TINY)
+    assert judged["convicted_true"] == 1 and judged["convicted_false"] == 0

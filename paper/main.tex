@@ -1,0 +1,618 @@
+% IEEE Transactions on Network and Service Management submission (traditional, non-OA route).
+% Limit: 10 free pages, two-column, including references, biographies and photos (TNSM page-charge policy).
+% Every number in this file comes from trustpath/results (see the comment next to each table or paragraph).
+\documentclass[journal]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{url}
+
+\begin{document}
+
+\title{Who Has to Deploy? Partial Deployment of\\Trust-Aware Path Selection on the AS Topology}
+
+\author{Tarek~Ahmadieh%
+\thanks{T. Ahmadieh is with the Lebanese University, Lebanon (e-mail: tarek.ahmadieh2006@gmail.com; ORCID: 0009-0001-1217-7044).}}
+
+\markboth{IEEE Transactions on Network and Service Management}%
+{Ahmadieh: Partial Deployment of Trust-Aware Path Selection}
+
+\maketitle
+
+\begin{abstract}
+Path-aware Internet architectures let end hosts choose among inter-domain paths, so a source can learn which
+autonomous systems (ASes) drop its traffic and avoid them. Such trust-aware path selection will be deployed
+incrementally, yet its partial-deployment behaviour has not been studied. We simulate it with E-TrustPath, an open
+simulator, on a CAIDA-derived AS topology, with 30 seeds per setting, pre-registered hypotheses and paired,
+Holm-corrected tests. Adopters gain over non-adopters at any adoption level, but only when attackers sit on
+high-degree transit ASes (+0.03 to +0.08 delivery). An attacker that drops only non-adopters' traffic is invisible to
+adopters. Authenticated per-hop receipts at the top 5\,\% of ASes by degree recover 0.92 to 1.00 of the localisation
+gain of full deployment; random placement recovers at most 0.14. When no candidate path avoids every attacker, copies
+on disjoint paths, destination replicas and convicting attackers from receipt evidence recover much of the loss,
+conviction for adopters and non-adopters alike, whereas more candidates and erasure codes do not. Probes disguised as
+non-adopter traffic expose the discriminating attacker, but only when their evidence is judged apart from real
+traffic, a result confirmed on new seeds. Results carry over to the full 81,130-AS graph.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Path-aware networking, partial deployment, trust, reputation, inter-domain routing, packet dropping, SCION.
+\end{IEEEkeywords}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Introduction}
+
+\IEEEPARstart{I}{n} today's Internet a source cannot choose the inter-domain path of its packets, so it cannot
+avoid an autonomous system (AS) that drops them. Path-aware architectures such as SCION~\cite{scion} change this:
+the source receives several authenticated, valley-free paths and selects one per flow. Path-validation schemes
+(OPT~\cite{opt}, ICING~\cite{icing}, EPIC~\cite{epic}) ensure that packets follow the selected path, and
+accountability schemes such as FAIR~\cite{fair} produce evidence of misbehaviour. Path choice also opens a simpler
+defence: a source can learn from its own delivery outcomes which ASes are unreliable and avoid them. This is the
+idea behind watchdog/pathrater in ad hoc networks~\cite{marti} and trust-aware path selection in Tor~\cite{taps},
+and it needs no cooperation from transit ASes.
+
+Like every Internet security mechanism, trust-aware path selection would be deployed by some sources first. The
+partial-deployment question has been studied in depth for control-plane security (S*BGP~\cite{lychev,gill,chan},
+BGP-iSec~\cite{bgpisec}), but not for data-plane path selection driven by learned trust. Three questions matter to
+an operator deciding whether to deploy: (i) does adopting pay when few others have adopted; (ii) can an attacker
+exploit the fact that only some sources learn; and (iii) where should the scarce infrastructure that sharpens
+evidence (authenticated per-hop receipts) be deployed first?
+
+We answer them with E-TrustPath, an open simulator of trust-aware path selection, on a CAIDA-derived AS
+topology~\cite{caida}. Sources choose among
+$K = 8$ valley-free candidate paths built by simplified SCION beaconing; a fraction $f$ of them ("adopters") route by
+a Beta-reputation trust score~\cite{beta} learned from end-to-end outcomes, and the rest take the shortest
+candidate. Hypotheses were pre-registered before the main runs; every comparison is paired by seed (common random
+numbers) and tested with a sign-flip randomisation test and Holm correction within each hypothesis family.
+
+\textbf{Contributions.}
+\begin{itemize}
+\item \emph{Adoption pays individually, conditional on attacker placement} (Section~\ref{sec:t1}). With
+attackers on top-degree transit ASes, adopters deliver +0.03 to +0.08 more than non-adopters at every adoption
+level from 10\,\% to 75\,\% (35 of 36 comparisons significant). With a few randomly placed attackers (2--5\,\% of
+transit ASes) the gain is at most +0.012 and never significant. Pooling evidence among adopters adds a further
++0.010 to +0.026.
+\item \emph{An adopter-aware attacker defeats detection} (Section~\ref{sec:t2}). An attacker that drops only
+non-adopters' flows leaves non-adopters' delivery unchanged and gives adopters nothing to learn from: their
+localisation of it equals a placebo AS that never drops. Partial deployment thus creates an attack that full
+deployment would not allow.
+\item \emph{Where to deploy receipts} (Section~\ref{sec:t3}). Authenticated per-hop receipts at the top 5\,\%
+of ASes by customer degree recover 0.92--1.00 of the full-deployment localisation gain against top-degree
+attackers, and 0.54--0.66 against random ones; random placement recovers 0.03--0.14. We also show that much of
+the receipts' benefit compensates for a biased estimator, and that the standard posterior-mean score is shifted by
+an AS's position alone.
+\item \emph{When every candidate is bad} (Section~\ref{sec:allbad}). For the 17--29\,\% of flows whose candidates
+all cross an attacker, more candidates and erasure codes do not help, whereas copies on disjoint paths, destination
+replicas and receipt-based conviction of attackers do; decoy packets help only against attackers with a drop budget.
+\item \emph{Closing the blind spot} (Section~\ref{sec:novel}). Disguised probes convict the adopter-aware attacker
+and raise non-adopters' delivery by up to +0.17, but only if their evidence is kept apart from the adopters' own
+traffic, which otherwise vouches for the attacker. Receipts cut false convictions by framing liars from 0.73 to 0.03.
+\end{itemize}
+We also report baselines (learned trust closes 77--82\,\% of the gap between random and oracle path choice), a
+replication on the full 81,130-AS graph, the behaviour of credibility-weighted sharing under conflicting
+attackers, and robustness to on-off attackers, forgetting and parameter choices. E-TrustPath, the data and the
+analysis scripts are public.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Background and Related Work}\label{sec:related}
+
+\textbf{Path-aware networking.} SCION~\cite{scion} constructs paths from authenticated up- and down-segments
+discovered by beaconing and lets end hosts choose among them. Path validation (OPT~\cite{opt}, ICING~\cite{icing},
+EPIC~\cite{epic}) lets the source and destination check that packets traversed the chosen ASes; FABRID~\cite{fabrid}
+selects paths by attested AS properties. Studies of end-host path selection have focused on performance and
+stability~\cite{scherrer2021,scherrer2020} and on measured path dynamics~\cite{scionlab}, not on adversarial ASes.
+We use path awareness as given and ask how sources should use observed outcomes when only some do.
+
+\textbf{Partial deployment of routing security.} Partial deployment has been analysed thoroughly for the control
+plane: Lychev et al.~\cite{lychev} quantify the security benefits of S*BGP in partial deployment; Gill et al.~\cite{gill} model market-driven adoption; Chan et al.~\cite{chan} model adoptability; and
+BGP-iSec~\cite{bgpisec} quantifies security against post-ROV attacks under partial adoption. RPKI~\cite{rfc6480} and
+BGPsec~\cite{rfc8205} secure announcements, not forwarding. FC-BGP~\cite{fcbgp} adds verifiable forwarding commitments.
+We adopt this methodology (adopters vs non-adopters on a CAIDA topology) for a data-plane mechanism whose benefit
+depends on learning, which control-plane studies do not have.
+
+\textbf{Accountability and drop localisation.} Zhang et al.~\cite{paai} localise packet-dropping adversaries with
+authenticated acknowledgements on one path with every node participating; PAAI-2 has one sampled node acknowledge
+each packet. FAIR~\cite{fair} provides forwarding accountability and notes benefits in sparse deployment. 007
+\cite{arzani007} lets end hosts blame links for TCP drops in data centres. None of these studies which fixed subset
+of ASes should deploy evidence, nor feeds the evidence into path choice. In network tomography, Chiu and
+He~\cite{chiu2020,chiu2021} show that an attacker treating packets on different paths differently can degrade
+targeted paths while evading tomography, and study budgeted choice of measurement paths; their routing is fixed.
+Our adopter-aware attacker is the path-selection analogue of their discriminating attacker.
+
+\textbf{Reputation.} Beta reputation~\cite{beta} and its robust variants~\cite{buchegger} aggregate binary
+outcomes; credibility weighting of second-hand reports by agreement is established
+(PeerTrust~\cite{peertrust}, Buchegger and Le Boudec~\cite{buchegger}, EigenTrust~\cite{eigentrust}). On-off
+attackers and the need for forgetting are known from TrustGuard~\cite{trustguard}, and Sybil identities~\cite{sybil}
+are the classic threat to open reputation systems. Learning routes from end-to-end feedback is studied as online
+shortest-path routing~\cite{talebi,zhumodiano}. We use these mechanisms as building blocks; our contribution is
+their behaviour under partial deployment on the AS topology, not the mechanisms. AS-CRED~\cite{ascred} computes AS
+reputation from BGP announcements, a control-plane signal.
+
+\textbf{When every path is bad.} Each mechanism of Section~\ref{sec:allbad} is established elsewhere. Overlays
+route around failed paths~\cite{ron}, and sending packets on several paths helps only as far as their losses are
+independent, which Andersen et al.\ found often not to hold~\cite{bestpath}; diversity coding treats link
+failures as erasures across paths~\cite{diversitycoding}, and multipath routing against malicious nodes is studied
+in ad hoc networks~\cite{spread}. Anycast directs clients to one of several replicas~\cite{anycastcdn}. AIP makes
+accountability a property of the architecture~\cite{aip}, and path validation~\cite{pathvalidation} supplies the
+evidence our receipts abstract. Cover traffic, and loops of it that detect active attacks, are standard in
+anonymity systems~\cite{loopix}. We do not propose these mechanisms; we measure what each recovers for flows whose
+candidates all cross an attacker, under partial deployment on the AS topology.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{System and Threat Model}\label{sec:model}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/model.pdf}
+\caption{Setting. Every source sees the same $K$ valley-free candidate paths to a destination. A non-adopter takes
+the shortest candidate (dashed), which may cross an attacker (X); an adopter learns per-AS trust from its delivery
+outcomes and picks the candidate with the lowest trust-penalised cost. Optional receipting ASes (R) narrow the blame
+for a failure to the segment between two receipts.}
+\label{fig:model}
+\end{figure}
+
+Figure~\ref{fig:model} summarises the setting.
+
+\textbf{Topology and paths.} We use the CAIDA AS relationships dataset (serial-2, 2026-11-01)~\cite{caida}. The
+Tier-1 clique from the dataset header is the core. The default topology keeps the core, the 300 non-core ASes with
+the most direct customers ("transit") and 1,000 random customer-free ASes ("stubs") that buy transit from a kept AS:
+1,282--1,297 ASes depending on the seed. Paths follow simplified SCION beaconing: an up-segment is a provider chain
+(at most four hops) from an AS to a core AS, and a path joins an up-segment of the source with a reversed up-segment
+of the destination through a common core AS, a core-core link, a shared non-core AS, or a peering link. Every path
+is valley-free. For each source-destination pair we keep the $K = 8$ shortest candidates. Section~\ref{sec:full}
+repeats the key experiments on the whole graph (81,130 ASes).
+
+\textbf{Traffic.} 150 source ASes (never attackers) send 300 flows per epoch to random destinations for 30 epochs;
+the first 10 are warm-up and not measured. Each directed AS link loses a packet with a fixed probability drawn
+uniformly from 0.1--1\,\%.
+
+\textbf{Adopters and trust.} A fraction $f$ of the sources adopt trust-aware selection; the others always take the
+shortest candidate. An adopter keeps a Beta$(\alpha, \beta)$ score per AS, starting from Beta$(1,1)$, and
+computes trust $t_a = \alpha_a / (\alpha_a + \beta_a)$. A delivered flow adds 1 to $\alpha$ of every intermediate AS;
+a failed flow spreads one unit of blame over the intermediates ($\beta \mathrel{+}= 1/n$ each), since without
+receipts the source cannot tell where the packet died. The adopter picks the candidate minimising
+\begin{equation}
+c(p) = |p| + \lambda \sum_{a \in p} -\log t_a, \qquad \lambda = 5,
+\end{equation}
+where $|p|$ is the number of AS hops and the sum runs over intermediate ASes. We compare three evidence policies:
+\emph{local} (each adopter learns only from its own flows), \emph{shared} (adopters pool honest reports in one
+table), and \emph{agreement} (each adopter weights reporter $r$'s pooled evidence by
+$w = \max(0, 1 - 2\,\overline{|t_s - t_r|})$, the mean disagreement over ASes both have observed, recomputed every
+epoch). Agreement weighting is a standard credibility filter~\cite{peertrust,buchegger}; we include it to see how
+sharing behaves when sources' observations conflict.
+
+\textbf{Receipts.} Optionally a fraction $g$ of ASes issue authenticated per-hop receipts ("I received this
+packet"), as path validation provides~\cite{epic,opt}. On a failure, ASes before the last receipting AS that saw
+the packet are credited, and blame is spread over the ASes between it and the next receipting AS.
+
+\textbf{Attackers.} A set of non-core transit ASes, either placed at random or at the highest customer degree
+("top"), drops forwarded packets with probability 0.8. We use $m \in \{2, 5, 10\}\,\%$ of the non-core transit ASes
+(5--6, 14 and 27--28 ASes). Strategies: \emph{always}; \emph{on-off} (drop in the first half of every
+$P$-epoch cycle); \emph{adopter-aware} (drop only non-adopters' flows); and \emph{conflicting} (drop only flows of
+a fixed random half of all sources, so sources disagree about the attacker). We assume certified AS identities (no
+Sybils, as with SCION's trust roots~\cite{scion}) and unforgeable receipts; adopters report honestly in the shared
+policies.
+
+\textbf{Metrics.} Delivery is the fraction of measured flows delivered, separately for adopters and non-adopters;
+the \emph{adopter gain} is their difference. Localisation is the AUC with which adopters' combined evidence ranks
+attackers below honest transit ASes (observed at least three times).
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Methodology and Statistics}\label{sec:method}
+
+Hypotheses H-T1 to H-T4 were written down before the main runs, as was H-T5 (on-off attackers vs forgetting) before
+its grid, and H-A1 to H-A5 and H-B1 to H-B3 (Sections~\ref{sec:allbad} and~\ref{sec:novel}) after the main study but before
+their runs; deviations and
+three exploratory grids are reported where they occur. Every setting runs 30 seeds. A seed fixes the topology
+sample, attackers, sources, adopters and traffic, so two arms with the same seed differ only in the treatment. We
+therefore test every comparison on the per-seed differences: we report the mean difference, its 95\,\% $t$-interval,
+the effect size $d_z$ (mean over standard deviation of the differences) and a two-sided sign-flip randomisation
+$p$-value (20,000 seeded random sign assignments). $p$-values are Holm-adjusted within each hypothesis family, and
+we call a difference significant when the adjusted $p < 0.05$. The main grids comprise 12,450 runs:
+adoption (3,780), adopter-aware and conflicting attackers (1,440), receipts (3,960), baselines (540), forgetting
+(1,200), sensitivity (1,080) and the full graph (450), plus 2,040 runs for H-A1--H-A5, 1,080 for H-B1--H-B3, 360 exploratory runs and 180 confirmation runs. Table~\ref{tab:families} summarises all families.
+
+\textbf{Simulator validation.} Three checks, independent of the hypotheses, guard against modelling artefacts
+(script and output in the repository). (i) \emph{Paths:} for 3,000 random source-destination pairs on the subsample,
+all 22,768 candidate paths are valley-free, loop-free and connect the right endpoints; every pair has at least one
+candidate, 98.7\,\% have two or more, and the mean is 7.59 candidates. (ii) \emph{No attackers:} non-adopters'
+simulated delivery (0.9833) matches the analytic expectation $\prod (1 - \ell)$ over the links of the shortest
+candidate (0.9826; paired difference $+0.0006 \pm 0.0015$, 10 seeds), and trust-aware choice neither helps nor
+hurts adopters (gain $-0.0023 \pm 0.0027$). (iii) \emph{Placebo:} top-degree ``attackers'' that never drop change
+overall delivery by $+0.0005 \pm 0.0008$. In addition, 68 unit tests cover path construction, blame assignment with
+receipts, determinism per seed, the attacker strategies (e.g., an adopter-aware attacker never drops an adopter's
+packet), the baseline choosers bounding learned trust, and the reduction to shortest-path choice when $\lambda = 0$.
+
+\begin{table}[t]
+\centering
+\caption{Paired comparisons by hypothesis family (30 seeds each; significant = Holm-adjusted $p < 0.05$).}
+\label{tab:families}
+% source: trustpath/results/stats_as.md
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Family & significant & mean differences \\
+\midrule
+H-T1a adopter gain & 47 / 72 & $-0.005$ to $+0.080$ \\
+H-T1b agreement $-$ local & 29 / 30 & $+0.002$ to $+0.026$ \\
+Baselines & 12 / 12 & $+0.003$ to $+0.113$ \\
+H-T5 forgetting & 22 / 24 & $-0.019$ to $+0.010$ \\
+Full graph & 5 / 6 & $+0.001$ to $+0.092$ \\
+Sensitivity (delivery) & 13 / 32 & $-0.010$ to $+0.005$ \\
+Sensitivity (adopter gain) & 9 / 18 & $+0.002$ to $+0.047$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Results}\label{sec:results}
+
+\subsection{H-T1: Does Adoption Pay Under Partial Deployment?}\label{sec:t1}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/adoption.pdf}
+\caption{Adopter gain (adopters' minus non-adopters' delivery) vs adoption fraction, 5\,\% attackers that always
+drop, 95\,\% CIs over 30 seeds. Left: attackers at the top-degree transit ASes; right: at random transit ASes.}
+\label{fig:adoption}
+\end{figure}
+
+Figure~\ref{fig:adoption} shows the adopter gain against the adoption fraction. With top-degree attackers it is
+positive at every adoption level: +0.025 to +0.049 with local trust and +0.047 to +0.071 with shared trust for 5\,\%
+attackers. The gain does not shrink as more sources adopt; it grows slightly with shared trust because more
+adopters contribute evidence. Across all three attacker fractions, the gain is significant in 35 of the 36
+top-placement comparisons (the exception: $f = 0.1$, $m = 5\,\%$, local trust, +0.025, adjusted $p = 0.55$).
+
+With randomly placed attackers the picture differs. At $m = 10\,\%$ the gain is significant (+0.019 to +0.049),
+but at $m = 2$--$5\,\%$ it is at most +0.012 and never significant. The reason is exposure: a few attackers at
+random transit ASes are rarely on the candidate paths that sources use, so there is little to avoid, whereas
+top-degree ASes carry a large share of all paths. H-T1 is therefore supported \emph{conditionally}: partial
+deployment pays an individual adopter when attackers sit on transit-heavy ASes or are numerous.
+
+Sharing helps. Agreement-filtered sharing improves adopters' delivery over local trust in 29 of 30 comparisons, by
++0.002 to +0.026; with top-degree attackers the paired improvement is +0.010 to +0.022 (5\,\% attackers) and +0.015
+to +0.026 (10\,\%). It grows from $f = 0.05$ to $f = 0.1$ and then plateaus, and it is never negative: there is no
+adoption level at which sharing hurts.
+
+\subsection{H-T2: The Adopter-Aware Attacker}\label{sec:t2}
+
+Partial deployment gives an attacker a new option: misbehave only towards sources that do not learn. Our
+adopter-aware attacker drops non-adopters' flows and forwards adopters' flows faithfully. Table~\ref{tab:t2} and
+Figure~\ref{fig:t2} show the effect at top-degree placement with 5\,\% attackers.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/adopter_aware.pdf}
+\caption{Left: adopters' localisation AUC by attacker strategy ($f = 0.5$, top-degree 5\,\%, local trust, 30
+seeds), and a placebo of the same top-degree ASes that never drop (10 seeds). Right: delivery under the
+always-dropping and the adopter-aware attacker. 95\,\% CIs.}
+\label{fig:t2}
+\end{figure}
+
+\begin{table}[t]
+\centering
+\caption{Adopter-aware vs always-dropping attackers (top-degree, 5\,\%, local trust, 30 seeds).}
+\label{tab:t2}
+% source: trustpath/results/hypotheses_as.txt (H-T2/H-T4 section), auc_control.txt
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& \multicolumn{2}{c}{always} & \multicolumn{2}{c}{adopter-aware} \\
+$f$ & adopters & others & adopters & others \\
+\midrule
+0.10 & 0.821 & 0.795 & 0.984 & 0.795 \\
+0.25 & 0.831 & 0.793 & 0.983 & 0.795 \\
+0.50 & 0.833 & 0.792 & 0.983 & 0.791 \\
+0.75 & 0.833 & 0.785 & 0.982 & 0.783 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Non-adopters lose exactly as much as under an always-dropping attacker (paired mean differences within $\pm 0.001$, CIs at
+most $\pm 0.003$), while adopters see an almost loss-free network (0.98). Because adopters never observe a drop, their
+evidence cannot single the attacker out: localisation AUC is 0.19--0.24 (0.214 at $f = 0.5$, against 0.997 for
+an always-dropping, 0.969 for an on-off and 0.852 for a conflicting attacker), the same as a placebo set of top-degree
+ASes that never drop (0.18--0.24). This is not ``worse than chance'' but a position effect of the estimator
+(Section~\ref{sec:artefact}). Two consequences follow. First, a measurement or reputation service fed only by
+adopters will certify such an AS as honest. Second, adopters' high delivery is not evidence that the network is
+healthy: at $f = 0.1$ overall delivery is 0.81. Detecting this attacker needs evidence from non-adopters' flows,
+for example receipts that do not depend on who chose the path. Full deployment removes the attack; partial
+deployment creates it.
+
+\subsection{H-T3: Where to Deploy Receipts}\label{sec:t3}
+
+Receipts let a source narrow blame from the whole path to the segment between two receipting ASes. They require
+deployment at the receipting ASes, so the operational question is which ASes should deploy first. With 80\,\% drop
+rates end-to-end evidence already localises always-on and on-off attackers almost perfectly (AUC 0.98--1.00
+without receipts), so we
+evaluate receipts against attackers that drop 20\,\% (a deviation from the pre-registration, chosen because the
+pre-registered setting was saturated).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/receipts.pdf}
+\caption{Localisation AUC (posterior-mean score) vs fraction $g$ of receipting ASes, always-on attackers dropping 20\,\%
+of packets, full adoption, 30 seeds. Receipts at the top-degree ASes (red) vs at random ASes (blue).}
+\label{fig:receipts}
+\end{figure}
+
+Figure~\ref{fig:receipts} and Table~\ref{tab:t3} report the share of the full-deployment improvement recovered at
+partial deployment, measured as lift over a placebo with the same placement (Section~\ref{sec:artefact}). Receipts
+at the top 5\,\% of ASes by customer degree recover 0.92--1.00 of the full-deployment gain against top-degree
+attackers and 0.54--0.66 against random attackers; at 10\,\% they recover 0.94--0.97 and 0.72--0.79. Random
+receipt placement recovers only 0.03--0.14 at 5\,\% and 0.12--0.42 at 10\,\%. Placement by degree works because
+stubs never appear as intermediate hops: the top 25\,\% by degree already cover every transit AS, and the first
+few percent cover the ASes that most paths cross. Receipts do not change delivery (all within 0.004), because
+adopters already avoid attackers from end-to-end evidence; their value is attribution.
+
+\begin{table}[t]
+\centering
+\caption{Share of the full-deployment localisation gain recovered by partial receipts (20\,\% drop; ranges over
+always, on-off and conflicting attackers).}
+\label{tab:t3}
+% source: trustpath/results/hypothesis_t3.txt (loc_auc, "rec" values)
+\begin{tabular}{@{}llccc@{}}
+\toprule
+receipts & attackers & $g = 5\,\%$ & $g = 10\,\%$ & $g = 25\,\%$ \\
+\midrule
+top degree & top degree & 0.92--1.00 & 0.94--0.97 & 1.00 \\
+top degree & random & 0.54--0.66 & 0.72--0.79 & 1.00 \\
+random & top degree & 0.03--0.05 & 0.12--0.16 & 0.29--0.37 \\
+random & random & 0.10--0.14 & 0.25--0.42 & 0.26--0.30 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+A caveat qualifies H-T3. Much of the receipts' benefit compensates for the posterior-mean estimator, which shrinks
+rarely observed ASes towards 0.5. A prior-free score, the observed failure share $(\beta - 1)/(\alpha + \beta - 2)$,
+reaches AUC 0.83--0.93 from end-to-end evidence alone against random attackers, roughly matching the posterior-mean
+score with full receipts (0.81--0.97); receipts add only +0.01 to +0.04 to the prior-free score. A deployment that
+uses a well-calibrated estimator therefore needs receipts less than the posterior-mean results suggest.
+
+\subsection{A Measurement Artefact: Position Shifts the Posterior Mean}\label{sec:artefact}
+
+While checking H-T2 we found that localisation AUC depends on attacker \emph{position} even when the ``attackers''
+behave honestly. With top-degree ASes labelled as attackers that never drop, the posterior-mean score gives AUC
+0.18--0.24, and the prior-free failure share gives 0.61--0.64; with random placement both are near 0.5. Heavily used
+ASes accumulate evidence and move away from the prior, while rarely used ASes stay near 0.5. We therefore report
+localisation as lift over a placebo with the same placement and receipt configuration. Studies that score AS
+reputation by posterior mean should run the same control.
+
+\subsection{H-T4: Sharing Under Conflicting Observations}
+
+When the attacker drops only flows of a fixed half of the sources, sources disagree about it and shared evidence
+is partly misleading to every source. Agreement-filtered sharing then falls back to local-trust performance: the
+paired difference to local trust is $-0.001$ to $+0.001$ (CI at most $\pm 0.005$), against +0.018 to +0.021 under
+an always-dropping attacker. Credibility weighting thus never made sharing worse than not sharing in our
+experiments. This mechanism is not new~\cite{peertrust,buchegger}; the result is that it keeps sharing safe under
+partial deployment on the AS topology.
+
+\subsection{Baselines: How Close to the Best Possible?}
+
+\begin{table}[t]
+\centering
+\caption{Adopters' delivery with random, learned-trust and oracle path choice among the same $K = 8$ candidates
+(full adoption, local policy, 30 seeds; CI half-widths 0.004--0.009).}
+\label{tab:baselines}
+% source: trustpath/results/as-B-30seeds (PAPER_DRAFT section 3.1)
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+attackers & random & trust & oracle & gap closed \\
+\midrule
+random 2\,\% & 0.955 & 0.965 & 0.968 & 77\,\% \\
+random 5\,\% & 0.925 & 0.945 & 0.951 & 77\,\% \\
+random 10\,\% & 0.874 & 0.908 & 0.918 & 77\,\% \\
+top 2\,\% & 0.847 & 0.918 & 0.935 & 81\,\% \\
+top 5\,\% & 0.736 & 0.829 & 0.849 & 82\,\% \\
+top 10\,\% & 0.615 & 0.728 & 0.752 & 82\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To place the gains in context we replace learned trust with two baselines over the same candidates: an oracle that
+knows the attacker set and takes the shortest attacker-free candidate, and uniformly random choice (multipath
+without learning). Learned trust closes 77--82\,\% of the gap between them in every setting
+(Table~\ref{tab:baselines}; all 12 paired differences significant) with paths as short as the oracle's (3.21--3.26
+vs 3.19--3.25 AS hops; random 3.91--3.93). The oracle itself stays below 1: with top-degree attackers 6--29\,\% of
+its flows still cross an attacker because no candidate avoids one. That ceiling, not learning, limits trust-aware
+path selection at AS level, and it is a property of the candidate set that path-aware architectures provide.
+
+\subsection{When No Candidate Is Clean (H-A1--H-A5)}\label{sec:allbad}
+
+The ceiling in Table~\ref{tab:baselines} comes from flows for which every candidate crosses an attacker: 16.8\,\%
+of adopters' flows with 5\,\% and 28.6\,\% with 10\,\% top-degree attackers, of which learned trust delivers only
+0.187 and 0.176. We asked what a source can do then. None of the mechanisms below is new (Section~\ref{sec:related}); the question is how
+much each recovers on the AS topology when every candidate is bad. Five mechanisms were pre-registered after the main study and
+before their runs (2,040 runs; full adoption, local policy, top-degree attackers, 30 seeds; families H-A1--H-A5).
+Table~\ref{tab:allbad} summarises them; every difference cited below is significant after Holm correction unless
+stated.
+
+\begin{table}[t]
+\centering
+\caption{When no candidate avoids every attacker: adopters' delivery (all flows, and flows whose candidates all
+cross an attacker) and bytes sent per flow relative to one copy. Full adoption, top-degree attackers, 30 seeds.}
+\label{tab:allbad}
+% source: trustpath/results/stats_allbad.md (as-A-30seeds)
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{delivery} & \multicolumn{2}{c}{all-bad flows} & \\
+mechanism & 5\,\% & 10\,\% & 5\,\% & 10\,\% & cost \\
+\midrule
+single path, $K = 8$ & 0.829 & 0.728 & 0.187 & 0.176 & 1 \\
+$K = 32$ candidates & 0.831 & 0.730 & 0.184 & 0.175 & 1 \\
+2 copies, disjoint & 0.879 & 0.793 & 0.338 & 0.319 & 2 \\
+3 copies, disjoint & 0.902 & 0.829 & 0.456 & 0.433 & 3 \\
+code, any 2 of 4 & 0.847 & 0.741 & 0.162 & 0.149 & 2 \\
+code, any 3 of 6 & 0.832 & 0.720 & 0.085 & 0.083 & 2 \\
+2 replicas & 0.865 & 0.781 & 0.183 & 0.171 & 1 \\
+4 replicas & 0.892 & 0.824 & 0.183 & 0.169 & 1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{More candidates barely help (H-A1).} Raising $K$ from 8 to 32 adds 0.002 delivery and lowers the all-bad
+share by 0.3--0.5 points; at $K = 16$ the gain for learned trust is not significant. The extra candidates cross the
+same high-degree transit ASes, so the ceiling is a property of the topology near the attackers, not of $K$.
+
+\textbf{Copies help, erasure codes do not (H-A2).} Sending the flow on two node-disjoint candidates adds +0.050 and
++0.064, a third copy another +0.023 and +0.036, and on all-bad flows two copies nearly double delivery. At the same
+overhead of two, codes that need $k > 1$ of $n$ shards are worse than two copies ($-0.031$ to $-0.072$) and, on
+all-bad flows, worse than a single path: every shard that must arrive is another chance to meet an attacker.
+
+\textbf{Replicas change the candidate set (H-A3).} Letting a flow reach any of $R$ replicas of its destination
+halves the all-bad share (0.168 to 0.081 and 0.286 to 0.152 for $R = 4$) and adds +0.063 and +0.096 delivery. On
+flows that remain all-bad nothing changes; replicas help by making flows not all-bad. Non-adopters, which take the
+nearest replica, gain too (0.792 to 0.841 at $f = 0.5$), and the adopter gain grows slightly (+0.012 to +0.015).
+
+\textbf{Accountability helps everyone (H-A4).} If adopters' pooled receipt evidence convicts an AS whose observed
+failure share reaches 0.5 after 20 observations, and a convicted attacker stops dropping (its operator fixes it or its
+neighbours de-peer it), then at $f = 0.5$ with receipts at the top 5\,\% of ASes, non-adopters' delivery rises by
++0.161 and +0.217 and adopters' by +0.132 and +0.214. On average 9.1 of 14 and 17.2 of 27.8 attackers are convicted,
+the first within about two epochs, and no honest AS is convicted. Receipts at 25\,\% instead of 5\,\% change
+nothing. An exploratory run without receipts (not pre-registered) still convicts 8.0 and 13.3 attackers but adds
+only +0.133 and +0.173 for non-adopters and convicts one honest AS in one of 30 seeds; without receipts, a conviction
+is a statistical accusation rather than a proof. As predicted, the adopter-aware attacker is never convicted:
+adopters never see it drop (Section~\ref{sec:t2}).
+
+\textbf{Decoys defeat a budget-limited attacker only (H-A5).} Against an attacker that may drop at most five packets
+per epoch, so as to stay below detection thresholds, sending $d$ indistinguishable decoys with every real packet on
+the same path spends its budget on decoys: real delivery rises by +0.043 and +0.066 for $d = 1$ and +0.075 and
++0.122 for $d = 3$, at two and four times the packets. Against an always-dropping attacker decoys change nothing
+(all four differences $|\Delta| \le 0.0013$, not significant): they protect only when the attacker's capacity, not
+its willingness, is the limit.
+
+\subsection{Closing the Blind Spot, Framing and Copies on Demand (H-B1--H-B3)}\label{sec:novel}
+
+Three further mechanisms target results specific to partial deployment; they were pre-registered before their
+runs (1,080 runs, 30 seeds; $f = 0.5$ unless stated, conviction as in H-A4).
+
+\textbf{Disguised probes must be judged apart (H-B1).} The adopter-aware attacker escapes both avoidance and
+conviction (Sections~\ref{sec:t2} and~\ref{sec:allbad}). We let adopters send, with probability $p$ per flow, a probe
+on their path that the attacker cannot tell from non-adopter traffic (e.g., sent from an address not linked to the
+adopter). As pre-registered, with probe outcomes added to the adopters' evidence, nothing changes: at $p = 0.1$ and
+$0.5$ no attacker is convicted and non-adopters' delivery moves by at most 0.0008. The attacker forwards every real
+packet of the adopters, and that success evidence dilutes the probes' failures. In an exploratory follow-up
+(declared before it ran), probe evidence is kept in its own pooled table and judged on its own: at $p = 0.5$
+(0.25 probes per flow) 8.0 of 14 and 13.5 of 27.8 attackers are convicted, no honest AS is, and non-adopters' delivery
+rises by +0.131 and +0.168 (paired, $p < 0.001$); at $p = 0.1$ by +0.012 and +0.011. A pre-registered
+confirmation on 30 new seeds (31--60, 180 runs) reproduced it: at $p = 0.5$, 8.5 and 12.8 attackers convicted, no
+honest AS, and +0.140 and +0.162 for non-adopters; all eight comparisons significant after Holm correction. Evidence against a
+discriminating attacker exists only in the comparison between traffic it can and cannot recognise; pooling the two
+erases it.
+
+\textbf{Receipts defeat framing (H-B2).} Conviction invites lies: adopters that report drops at honest competitors
+(the five honest transit ASes of highest degree) can get them convicted. With 5\,\% attackers and no receipts, 30\,\%
+lying adopters cause 0.73 false convictions per run (0.33 at 10\,\%, not significant after Holm), against none
+without liars. Receipts at 5\,\% and 25\,\% of ASes expose 41--57\,\% of the lies and cut false convictions to 0.27
+and 0.03 (both significant). With 10\,\% attackers the effects point the same way but are not significant. Lies never
+prevent the conviction of real attackers (7.97 to 8.03 convicted, with or without liars).
+
+\textbf{Copies on demand are efficient but rare (H-B3).} Sending a second copy only when the best candidate
+crosses an AS that the adopter's own evidence marks as failing (failure share $\ge 0.5$ after 3 observations) adds
++0.0017 and +0.0029 delivery at 0.7\,\% and 1.2\,\% extra packets ($f = 1$): about four to five times the gain per
+extra packet of always sending two copies, but only 3--5\,\% of their total gain, because one adopter rarely
+accumulates enough evidence on the AS that makes all its candidates bad. Pooled evidence (exploratory) does not
+change this.
+
+\subsection{The Full CAIDA Graph}\label{sec:full}
+
+The default topology is a subsample. On the whole graph (81,130 ASes) the definition of the attacker set matters:
+5\,\% of the non-core transit ASes means 645 attackers instead of 14, and at top placement they sit on almost every
+path; even the oracle crosses an attacker on 78\,\% of flows and delivers 0.301 (random 0.190). An attacker
+\emph{fraction} is therefore not comparable across graph sizes, and we repeat the experiments with the same absolute
+number of attackers (14, top placement).
+
+\begin{table}[t]
+\centering
+\caption{Delivery on the subsample vs the full graph with 14 top-degree attackers (adopters / non-adopters; 30
+seeds; full-graph CI half-widths 0.007--0.020).}
+\label{tab:full}
+% source: trustpath/results/as-FULL2-30seeds, as-T2-30seeds (PAPER_DRAFT section 3.2)
+\begin{tabular}{@{}llcc@{}}
+\toprule
+$f$ & policy & subsample & full graph \\
+\midrule
+0.1 & local & 0.821 / 0.795 & 0.811 / 0.758 \\
+0.1 & shared & 0.841 / 0.795 & 0.836 / 0.759 \\
+0.5 & local & 0.833 / 0.792 & 0.816 / 0.757 \\
+0.5 & shared & 0.854 / 0.790 & 0.849 / 0.757 \\
+1.0 & local & 0.829 & 0.815 \\
+1.0 & shared & 0.850 & 0.851 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:full} shows that delivery is up to 0.02 lower on the full graph, where paths are longer (3.9--4.0 vs
+3.2 hops), but the adopter gain is larger (+0.053 to +0.092 vs +0.026 to +0.064; all four paired differences
+significant). With full adoption shared trust is statistically indistinguishable from the oracle (0.851 vs 0.852;
+paired difference $+0.0014 \pm 0.0015$, $p = 0.08$), and local trust closes 69\,\% of the random-to-oracle gap.
+The adopter-aware attacker result holds unchanged (adopters 0.978, non-adopters 0.757).
+
+\subsection{Robustness}
+
+\textbf{On-off attackers and forgetting (H-T5).} Forgetting is the standard defence against on-off
+attackers~\cite{trustguard}. We decay evidence once per epoch, either symmetrically or asymmetrically (forget
+successes at rate 0.7, keep failures), with full adoption and 5\,\% top-degree attackers. Against always-on attackers
+no decay is best (symmetric 0.7 costs 0.0185 with local trust). Against on-off attackers with periods of 4, 8 and 16
+epochs, symmetric forgetting lowers delivery at every period (by 0.004--0.010), and asymmetric forgetting beats it in
+all eight settings (significant in seven). Asymmetric forgetting beats no decay only with shared trust
+(+0.0018 to +0.0033); with local trust no decay remains best. All effects are at most 0.019: at AS level, forgetting
+is a second-order choice. We recommend no decay with local trust and asymmetric forgetting with shared trust.
+
+\textbf{Parameters.} Varying the path penalty $\lambda \in \{2, 5, 10\}$ and $K \in \{4, 8, 16\}$ changes adopters'
+delivery by at most 0.010 from the default. With random attackers no setting differs by more than 0.002; with
+top-degree attackers a weak penalty ($\lambda = 2$) costs 0.005--0.010, and $\lambda = 10$ with $K \geq 8$ gains up
+to 0.005. The adopter gain stays significant in all nine settings with top-degree attackers (+0.033 to +0.047) and
+in none with random attackers, matching H-T1.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Discussion}\label{sec:discussion}
+
+\textbf{Implications for deployment.} An individual source gains from adopting trust-aware path selection without
+waiting for others, provided attackers sit where traffic concentrates; this is the setting that matters, since an
+attacker that wants impact must sit on many paths. Sources should pool evidence: credibility-weighted sharing never
+hurt in our experiments. Infrastructure that provides per-hop evidence should be deployed first at the
+highest-degree transit ASes, which recovers nearly all of the localisation benefit at 5--10\,\% deployment. Finally,
+evidence collected only by adopters is blind to attackers that discriminate against non-adopters; any reputation
+service built on it must also draw evidence from paths that adopters did not choose. When every
+candidate is bad, sources should send copies on disjoint paths or reach another replica rather than ask for more
+candidates, and evidence is worth most when it leads to action: convicting and removing an attacker helps every
+source, adopter or not, whereas avoidance helps only adopters.
+
+\textbf{Limitations.} All results are simulated. We use one CAIDA snapshot, a simplified beaconing model, uniform
+link loss and in-phase on-off attackers. Receipts are abstract: we assume they cannot be forged or withheld, and do
+not model the ack-dropping framing that onion reports~\cite{paai} address. AS identities are certified, so
+Sybils~\cite{sybil} are out of scope, and adopters report honestly except in the conflicting-attacker and framing experiments
+(Section~\ref{sec:novel}), where liars target five fixed ASes; adaptive liars are not modelled. Traffic is uniform over destinations, and we do not model the economic
+incentives~\cite{gill} or path-stability effects~\cite{scherrer2020} of end-host path choice. The conviction
+results assume that a convicted attacker stops dropping, so they bound what accountability can achieve if operators
+act on the evidence; the decoy results depend on the assumed drop budget and cost two to four times the packets.
+Copies on node-disjoint candidates fail independently in our model, whereas measured losses on different Internet
+paths are often correlated~\cite{bestpath}, so the copy gains are an upper bound. Disguised probes assume that the attacker cannot link a probe to its adopter,
+and the judged-apart design was found in an exploratory analysis and then confirmed on new seeds.
+
+% ---------------------------------------------------------------------------------------------------------------
+\section{Conclusion}\label{sec:conclusion}
+
+Trust-aware path selection in a path-aware Internet pays off for its adopters in partial deployment, but only
+against attackers placed where traffic concentrates, and partial deployment opens an attack that hides from
+adopters entirely. Per-hop receipts at a few percent of the highest-degree ASes recover almost all of the
+attribution benefit of full deployment, whereas random deployment recovers little. When no candidate avoids every attacker, copies on disjoint paths, destination replicas and receipt-based
+conviction recover much of the loss, while more candidates and erasure codes do not. Disguised probes close the
+blind spot that partial deployment opens, provided their evidence is judged apart from the adopters' own traffic. These results suggest a
+deployment order (high-degree transit ASes first for evidence, any source for selection) and a requirement for
+reputation services (evidence from non-adopters' paths). Future work should evaluate the design on measured
+traffic matrices, with real path-validation receipts, and against reporters that lie.
+
+\section*{Acknowledgment}
+The author used an AI assistant (Anthropic's Claude) to help implement the simulator, run the analysis and draft
+and edit the text; the author reviewed all content and takes responsibility for it.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\begin{IEEEbiographynophoto}{Tarek Ahmadieh}
+is a final-year undergraduate student in Business Computer at the Lebanese University, Lebanon. Research
+interests include network security, post-quantum networking and path-aware Internet architectures.
+\end{IEEEbiographynophoto}
+
+\end{document}

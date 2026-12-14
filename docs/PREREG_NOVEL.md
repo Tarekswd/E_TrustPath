@@ -51,3 +51,11 @@ H-B1, H-B2, H-B3 are separate Holm families. Changes after the first run are rec
 - The grid was first registered under the name "B", which an existing grid (baselines) already used; that branch was
   unreachable, so the first launch ran nothing new (it found the 540 published baseline runs done and only rewrote
   their environment.txt, which was restored from git). The grid is now named "N"; cells and parameters are unchanged.
+
+## Results of grid N and one exploratory follow-up (2026-12-14)
+- Grid N run as registered (as-N-30seeds, 1,080 runs). H-B1 failed: zero convictions at p = 0.1 and 0.5. Likely
+  cause: adopters' own real traffic through the adopter-aware attacker always succeeds and adds success evidence to
+  the same tables, so the attacker's failure share stays below tau.
+- EXPLORATORY grid N1, declared here before running: the H-B1 cells (p in {0.1, 0.5}) with probe evidence kept in a
+  separate pooled table that is judged on its own (same tau = 0.5 and 20 observations), so adopters' real traffic
+  cannot dilute it. Reported as exploratory, with false convictions.

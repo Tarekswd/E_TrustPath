@@ -161,3 +161,39 @@ def test_conviction():
     # adopters never see the adopter-aware attacker drop, so their evidence cannot convict it
     aa = run(ASConfig(**{**ALLBAD, "attacker": "adopter_aware"}, **rec), TINY)
     assert aa["convicted_true"] == 0
+
+
+# --- Disguised probes, framing, copies on demand (docs/PREREG_NOVEL.md) --------------------------------------------
+def test_novel_options_off_by_default():
+    plain = run(ASConfig(**ALLBAD), TINY)
+    off = run(ASConfig(**ALLBAD, probes=0.0, liar_frac=0.0, copy_on_demand=False), TINY)
+    assert repr(off) == repr(plain)
+    assert plain["lies_reported"] == plain["lies_exposed"] == plain["framed_convicted"] == 0
+    for bad in (dict(probes=1.5), dict(liar_frac=-0.1), dict(liar_targets=-1), dict(policy="agreement", liar_frac=0.5),
+                dict(copy_on_demand=True, shards=2), dict(copy_on_demand=True, chooser="oracle")):
+        with pytest.raises(ValueError):
+            run(ASConfig(**{**ALLBAD, **bad}), TINY)
+
+
+def test_disguised_probes_expose_adopter_aware_attacker():
+    base = {**ALLBAD, "attacker": "adopter_aware", "receipt_frac": 1.0, "convict_tau": 0.5, "convict_min_obs": 5.0}
+    assert run(ASConfig(**base), TINY)["convicted_true"] == 0  # adopters never see it drop
+    r = run(ASConfig(**base, probes=1.0), TINY)
+    assert r["convicted_true"] == 1 and 0.9 < r["probes_per_flow"] <= 1.0
+
+
+def test_receipts_expose_framing():
+    base = {**ALLBAD, "drop": 0.0, "liar_frac": 1.0}  # attackers never drop: every report against a framed AS is a lie
+    blind = run(ASConfig(**base), TINY)
+    assert blind["lies_reported"] > 0 and blind["lies_exposed"] == 0  # no receipts: nothing can be checked
+    seen = run(ASConfig(**base, receipt_frac=1.0), TINY)
+    assert seen["lies_exposed"] > 0
+
+
+def test_copy_on_demand_without_disjoint_alternative_is_single_path():
+    # The tiny graph has no node-disjoint second candidate, so a second copy is never possible: copies on demand must
+    # then behave exactly like one copy. (On the CAIDA subsample it sends 1.01 copies per flow, seed 1.)
+    r = run(ASConfig(**ALLBAD, copy_on_demand=True), TINY)
+    single = run(ASConfig(**ALLBAD), TINY)
+    for key in ("delivery_adopters", "copies_per_flow", "exposure_adopters", "loc_auc"):
+        assert repr(r[key]) == repr(single[key])

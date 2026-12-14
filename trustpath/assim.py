@@ -75,6 +75,11 @@ class ASConfig:
     convict_min_obs: float = 20.0  # ... after at least this many observations; convicted attackers stop dropping
     decoys: int = 0  # H-A5: adopters send d indistinguishable decoys with every real packet, on the same path
     budget: int = 5  # attacker "budget": each malicious AS drops at most this many packets per epoch
+    # docs/PREREG_NOVEL.md. All off by default.
+    probes: float = 0.0  # H-B1: per adopter flow, probability of a disguised probe (looks like non-adopter traffic)
+    liar_frac: float = 0.0  # H-B2: fraction of adopters that frame honest target ASes
+    liar_targets: int = 5  # H-B2: the honest non-core transit ASes with the highest customer degree are framed
+    copy_on_demand: bool = False  # H-B3: send a second disjoint copy only when the best candidate looks bad
 
 
 @lru_cache(maxsize=1)
@@ -119,6 +124,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError("replicas >= 1, decoys >= 0, budget >= 0, convict_tau in [0, 1]")
     if cfg.convict_tau > 0 and cfg.policy == "agreement":
         raise ValueError("conviction uses receipt evidence, which the agreement policy does not support")
+    if not (0.0 <= cfg.probes <= 1.0 and 0.0 <= cfg.liar_frac <= 1.0) or cfg.liar_targets < 0:
+        raise ValueError("probes and liar_frac in [0, 1], liar_targets >= 0")
+    if cfg.liar_frac > 0 and cfg.policy == "agreement":
+        raise ValueError("liars are modelled for the local and shared policies only")
+    if cfg.copy_on_demand and (cfg.shards > 1 or cfg.multipath or cfg.chooser != "trust"):
+        raise ValueError("copy_on_demand needs shards = 1, no multipath and the trust chooser")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -131,6 +142,13 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     sources = sorted(rng.sample([a for a in nodes if a not in malicious], cfg.n_sources))
     adopters = set(rng.sample(sources, round(cfg.adopt_frac * len(sources))))
     targeted = set(rng.sample(sources, len(sources) // 2))
+    # H-B2: liars (a separate stream, so liar_frac = 0 leaves every other draw unchanged) and the honest ASes they frame
+    liars: set[int] = set()
+    framed: set[int] = set()
+    if cfg.liar_frac > 0:
+        liars = set(random.Random(cfg.seed * 7919 + 6).sample(sorted(adopters), round(cfg.liar_frac * len(adopters))))
+        framed = set(sorted((a for a in transit if a not in malicious), key=lambda a: (-deg(a), a))[:cfg.liar_targets])
+    lies = [0, 0]  # framing reports made, exposed by receipts
     loss = {}  # per directed AS link, drawn lazily but deterministically
 
     def link_loss(a: int, b: int) -> float:
@@ -155,6 +173,18 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             agree.record_report(src_id[src], [idx[a] for a in inter], ok)
             return
         tb = pooled if cfg.policy == "shared" else tables.setdefault(src, TrustTable("e2e"))
+        if src in liars:
+            t = next((i for i in range(1, len(path) - 1) if path[i] in framed), None)
+            if t is not None:
+                # H-B2: report a drop at the framed AS. Unforgeable receipts expose the lie if a receipting AS after it
+                # (or the receipting destination) actually received the packet; an exposed report is discarded.
+                lies[0] += 1
+                reached = len(path) - 1 if ok else drop_idx
+                if any(path[j] in receipting for j in range(t + 1, reached + 1)):
+                    lies[1] += 1
+                else:
+                    tb.record_split(list(path[1:t]), [path[t]])
+                return
         if ok:
             tb.record(inter, True, None)
         else:
@@ -164,24 +194,24 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     first_conviction = -1
     spent: dict[int, int] = {}  # attacker "budget": packets dropped by each malicious AS in the current epoch
 
-    def attacks(a: int, src: int, epoch: int) -> bool:
+    def attacks(a: int, src: int, epoch: int, disguised: bool = False) -> bool:
         if a not in malicious or a in convicted:
             return False
         if cfg.attacker == "on_off":
             return epoch % cfg.period < cfg.period // 2
         if cfg.attacker == "adopter_aware":
-            return src not in adopters
+            return src not in adopters or disguised  # H-B1: a disguised probe looks like non-adopter traffic
         if cfg.attacker == "conflicting":
             return src in targeted
         return True
 
-    def forward(path: tuple[int, ...], src: int, epoch: int, prng: random.Random) -> tuple[bool, int]:
+    def forward(path: tuple[int, ...], src: int, epoch: int, prng: random.Random, disguised: bool = False) -> tuple[bool, int]:
         for i in range(1, len(path)):
             if prng.random() < link_loss(path[i - 1], path[i]):
                 return False, i - 1
             if i == len(path) - 1:
                 return True, i
-            if attacks(path[i], src, epoch) and prng.random() < cfg.drop:
+            if attacks(path[i], src, epoch, disguised) and prng.random() < cfg.drop:
                 if cfg.attacker != "budget":
                     return False, i
                 # Stealth budget: the attacker cannot tell decoys from data, so it spends its budget on whatever
@@ -204,6 +234,19 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             ranked = choose_rng.sample(cands, len(cands))
         else:
             ranked = sorted(cands, key=lambda p: (cost(p), len(p), p))
+        if cfg.copy_on_demand:
+            # H-B3: a second node-disjoint copy only if the best candidate crosses an AS that this adopter's own
+            # evidence marks as failing (>= 3 observations, observed failure share >= 0.5). .get: alpha/beta are
+            # defaultdicts, and reading a missing key would insert it.
+            tb = pooled if cfg.policy == "shared" else tables.get(src)
+            best = ranked[0]
+            bad = tb is not None and any(
+                (o := tb.alpha.get(a, 1.0) + tb.beta.get(a, 1.0) - 2.0) >= 3.0 and (tb.beta.get(a, 1.0) - 1.0) / o >= 0.5
+                for a in best[1:-1])
+            if not bad:
+                return [best]
+            second = next((p for p in ranked[1:] if not set(best[1:-1]) & set(p[1:-1])), None)
+            return [best] + ([second] if second else [])
         if cfg.shards > 1:
             # H-A2: the best mutually node-disjoint candidates, greedily in rank order; if fewer than n exist, the
             # chosen ones carry several shards each (cyclically).
@@ -228,6 +271,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     packets = 0  # real packets and decoys sent (overhead)
     allbad = [0, 0]  # adopters' flows with no attacker-free candidate: sent, delivered
     decoy_rng = random.Random(cfg.seed * 7919 + 4)  # used only with decoys > 0: other runs are unchanged
+    probe_rng = random.Random(cfg.seed * 7919 + 5)  # used only with probes > 0
+    probes_sent = 0
     replica_of: dict[int, list[int]] = {}
 
     def replicas(dst: int) -> list[int]:
@@ -278,6 +323,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 arrived += ok
                 if src in adopters:
                     record(src, p, ok, di)
+            if cfg.probes and src in adopters and probe_rng.random() < cfg.probes:
+                # H-B1: a disguised probe on the adopter's path; evidence only, not data. Its own random stream keeps
+                # the real packets' draws unchanged.
+                pok, pdi = forward(chosen[0], src, epoch, probe_rng, disguised=True)
+                record(src, chosen[0], pok, pdi)
+                probes_sent += measuring
             delivered = arrived >= cfg.shards_needed if cfg.shards > 1 else ok_any
             if measuring:
                 st = stats[grp]
@@ -356,6 +407,10 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         "convicted_true": len(convicted & malicious),
         "convicted_false": len(convicted - malicious),
         "first_conviction_epoch": first_conviction,
+        "probes_per_flow": probes_sent / sent if sent else float("nan"),
+        "framed_convicted": len(convicted & framed),
+        "lies_reported": lies[0],
+        "lies_exposed": lies[1],
         "unreachable": unreachable,
         "loc_auc": auc,
         "loc_auc_mle": auc_mle,

@@ -12,7 +12,7 @@ grid:
   G   on-off attackers vs (asymmetric) forgetting, full adoption
   S   sensitivity: trust penalty x K candidate paths
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
-  A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
+  A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)\n  B   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -151,6 +151,21 @@ def grid(name, seeds):
                     for att in ("always", "adopter_aware"):
                         yield ASConfig(seed=s, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker=att,
                                        receipt_frac=0.0, convict_tau=tau)
+        elif name == "B":
+            # H-B1..H-B3 exactly as pre-registered in docs/PREREG_NOVEL.md, plus the exploratory arm B3x declared there.
+            for m in (0.05, 0.1):
+                base = dict(seed=s, mal_placement="top", mal_frac=m)
+                for p in (0.0, 0.1, 0.5):  # H-B1
+                    yield ASConfig(**base, adopt_frac=0.5, attacker="adopter_aware", receipt_frac=0.05,
+                                   receipt_placement="top", convict_tau=0.5, probes=p)
+                for liars in (0.0, 0.1, 0.3):  # H-B2
+                    for g in (0.0, 0.05, 0.25):
+                        yield ASConfig(**base, adopt_frac=0.5, convict_tau=0.5, liar_frac=liars, receipt_frac=g,
+                                       receipt_placement="top")
+                for policy in ("local", "shared"):  # H-B3 (local) and exploratory B3x (shared)
+                    yield ASConfig(**base, adopt_frac=1.0, policy=policy)
+                    yield ASConfig(**base, adopt_frac=1.0, policy=policy, copy_on_demand=True)
+                    yield ASConfig(**base, adopt_frac=1.0, policy=policy, shards=2)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

@@ -39,3 +39,12 @@ unit of extra overhead.
 
 ## Families
 H-B1, H-B2, H-B3 are separate Holm families. Changes after the first run are recorded here with their reason.
+
+## Deviations and additions (before the grid B runs, 2026-12-14)
+- Implementation check (one seed, not a grid result): with the adopter's own evidence, as pre-registered, copies on
+  demand sent 1.01 copies per flow on the CAIDA subsample (seed 1), because a single adopter rarely gathers 3
+  observations of an AS. H-B3 is run exactly as pre-registered. EXPLORATORY arm B3x, declared here before any grid
+  run: the same three H-B3 cells with the shared policy (pooled evidence). Reported as exploratory, outside the Holm
+  families.
+- The unit test for copies on demand was changed after the tiny test graph turned out to have no node-disjoint second
+  candidate: it now checks that copies on demand then behave exactly like one copy.

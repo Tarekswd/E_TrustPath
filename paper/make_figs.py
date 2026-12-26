@@ -70,7 +70,7 @@ def fig_receipts():
         ax.minorticks_off()
         ax.set_xticklabels(["0", "0.01", "0.05", "0.25", "1"])
         ax.set_xlabel("receipt fraction $g$")
-    axes[0].set_ylabel("localisation AUC")
+    axes[0].set_ylabel("localization AUC")
     h, lab = axes[0].get_legend_handles_labels()
     fig.legend(h, lab, fontsize=6, frameon=False, loc="upper center", ncol=2)
     fig.tight_layout(pad=0.3, rect=(0, 0, 1, 0.9))
@@ -93,7 +93,7 @@ def fig_t2():
            error_kw={"lw": 0.7})
     a1.set_xticks(range(5))
     a1.set_xticklabels(labels, fontsize=5.5, rotation=30, ha="right")
-    a1.set_ylabel("localisation AUC")
+    a1.set_ylabel("localization AUC")
     a1.axhline(0.5, color="grey", lw=0.5, ls=":")
     a1.set_ylim(0, 1.05)
     x = [0, 1]

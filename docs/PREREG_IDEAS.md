@@ -90,4 +90,28 @@ Cells: onset {0, 20} x forgetting {1, 0.9, 0.7} (both kinds of evidence) x evide
 One Holm family per hypothesis H-E1, H-E3 to H-E9. H-E2 is an equivalence check, reported with its interval.
 
 ## Deviations and additions
-(none yet)
+None: 4,620 runs as registered, 30 seeds in each of 154 cells, code of 2dac6f2 (later commits up to the end of the runs
+changed documents and results only).
+
+## Results (2026-12-28, results/stats_ideas.md, results/theory_checks.txt)
+- **H-E1 supported (a, b, c).** Inferring attackers (theta = 0) lower the AUC from 0.98 to 0.54 (m = 5 %) and from 0.97
+  to 0.43 (10 %). They are not invisible: the placebo has 0.20. The pilot note above ("almost completely") is too strong,
+  because it read 0.5 as the no-attack level. Bluffing on 20 % of flows raises others by +0.159 / +0.267 at theta = 0 and
+  +0.118 / +0.183 at theta = 0.15. (d) It helps little at 0.3 (+0.030 / +0.039) and costs 0.004 / 0.007 at 0.5 and
+  0.012 / 0.016 under "always".
+- **H-E2 supported.** AUC difference between adopter_aware and placebo: -0.0001 +/- 0.0068 and -0.0045 +/- 0.0055. The
+  numerical checks of the bound pass.
+- **H-E3 supported (a, b).** Convicted share 0 to 0.09 at p <= 0.6 p*, 0.97 to 1.00 above p*. At 0.75 p* chance convicts 0.37 to
+  0.46, as warned. For d = 0.4 at most 0.05.
+- **H-E4 (a) supported, (b) only at tau = 0.5** (+0.012 / +0.022; not significant at tau = 0.2). No false convictions.
+- **H-E5 (a, b) supported.** Withholding removes every true conviction (9.0 and 17.1 to 17.5 -> 0) and convicts honest
+  neighbours (0.6 and 1.1 per run). The fix restores 8.3 and 14.0 to 14.1, with 0.07 to 0.2 false. (c) Its price when
+  nobody withholds: significant only at m = 10 %, g >= 0.25 (-0.5 convictions).
+- **H-E6 (a) partly, (b) not supported.** Greedy names fewer suspects in 4 of 6 cells (by 0.03 to 0.11), but never has a
+  significantly higher AUC, and a lower one in one cell (-0.011). Top-degree placement is good enough here.
+- **H-E7.** Receipts at the measured adopters (about 45 ASes) beat random ones clearly (AUC +0.085 / +0.050) and trail the
+  same number at the top only with top attackers (-0.030; random attackers -0.001, n.s.).
+- **H-E8 supported (a, b).** v* of an always-dropping attacker rises with adoption from 0.034 to 0.260 (5 %) and 0.023 to
+  0.166 (10 %), and is about 0 for the adopter-aware attacker. Avoidance alone is a weak deterrent.
+- **H-E9 (a) supported; (b) supported in 7 of 8 comparisons** (not at m = 10 %, local evidence, 0.7). The late attack costs
+  adopters 0.032 to 0.052. Forgetting recovers up to 0.039 with shared evidence, at most 0.004 with local evidence.

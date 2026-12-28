@@ -14,6 +14,7 @@ grid:
   FULL2  whole CAIDA graph with 14 attackers (the subsample's count) + oracle/random ceilings
   A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
   N   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
+  D   per-AS trust vs path switching: chooser x destinations per source x retries (docs/PREREG_SWITCH.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -181,6 +182,15 @@ def grid(name, seeds):
                     yield ASConfig(seed=s + 30, mal_placement="top", mal_frac=m, adopt_frac=0.5, attacker="adopter_aware",
                                    receipt_frac=0.05, receipt_placement="top", convict_tau=0.5, probes=p,
                                    probe_judge=True)
+        elif name == "D":
+            # H-D1..H-D4 exactly as pre-registered in docs/PREREG_SWITCH.md.
+            for place, m in (("top", 0.05), ("top", 0.1), ("random", 0.05)):
+                for d in (0, 10, 3):
+                    for r in (1, 3):
+                        base = dict(seed=s, adopt_frac=1.0, mal_placement=place, mal_frac=m, dests=d, retries=r)
+                        for chooser in ("shortest", "sticky", "path", "trust", "oracle"):
+                            yield ASConfig(**base, chooser=chooser)
+                        yield ASConfig(**base, policy="shared")
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

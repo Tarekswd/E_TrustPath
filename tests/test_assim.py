@@ -206,3 +206,26 @@ def test_probe_judge_off_by_default_and_judges_probes_apart():
     assert repr(run(ASConfig(**base, probe_judge=False), TINY)) == repr(plain)
     judged = run(ASConfig(**base, probe_judge=True), TINY)
     assert judged["convicted_true"] == 1 and judged["convicted_false"] == 0
+
+
+def test_path_switching_arms_retry_and_learn():
+    # docs/PREREG_SWITCH.md: more attempts never lower delivery, attempts stay within the budget, r = 1 is one attempt
+    base = dict(SMALL, adopt_frac=1.0, mal_count=1, mal_placement="top", drop=1.0, dests=2)
+    for chooser in ("shortest", "sticky", "path", "trust", "oracle"):
+        one = run(ASConfig(**base, chooser=chooser), TINY)
+        three = run(ASConfig(**base, chooser=chooser, retries=3), TINY)
+        assert one["attempts_adopters"] == 1.0 and one["first_try_adopters"] == one["delivery_adopters"]
+        assert 1.0 <= three["attempts_adopters"] <= 3.0
+        assert three["delivery_adopters"] >= one["delivery_adopters"]
+        assert three["first_try_adopters"] <= three["delivery_adopters"]
+
+
+def test_shortest_chooser_equals_non_adopters():
+    a = run(ASConfig(**SMALL, adopt_frac=1.0, chooser="shortest"), TINY)
+    b = run(ASConfig(**SMALL, adopt_frac=0.0), TINY)
+    assert a["delivery_all"] == b["delivery_all"] and a["mean_hops"] == b["mean_hops"]
+
+
+def test_retries_reject_incompatible_modes():
+    with pytest.raises(ValueError):
+        run(ASConfig(**SMALL, retries=2, shards=2), TINY)

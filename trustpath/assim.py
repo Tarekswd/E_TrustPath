@@ -35,7 +35,7 @@ MIN_OBS = 3.0  # observations before an AS counts for the localisation metric
 DATA = Path(__file__).resolve().parent.parent / "data" / "20261101.as-rel2.txt.bz2"
 ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting", "budget")
 POLICIES = ("local", "shared", "agreement")
-CHOOSERS = ("trust", "oracle", "random")
+CHOOSERS = ("trust", "oracle", "random", "shortest", "sticky", "path")
 
 
 @dataclass
@@ -62,6 +62,7 @@ class ASConfig:
     flows_per_epoch: int = 300
     # How adopters pick among the K candidates: "trust" (learned), or a baseline: "oracle" (shortest candidate
     # avoiding every attacker, upper bound) or "random" (uniform, multipath without learning, lower bound).
+    # docs/PREREG_SWITCH.md: "shortest" (stateless), "sticky" (switch paths on failure), "path" (score per path).
     chooser: str = "trust"
     # Forgetting, applied to every trust table once per epoch: success evidence decays by decay_pos, failure
     # evidence by decay_neg (1.0 = never forget). Not supported with the agreement policy.
@@ -81,6 +82,9 @@ class ASConfig:
     liar_targets: int = 5  # H-B2: the honest non-core transit ASes with the highest customer degree are framed
     copy_on_demand: bool = False  # H-B3: send a second disjoint copy only when the best candidate looks bad
     probe_judge: bool = False  # exploratory N1: keep probe evidence in its own pooled table, judged on its own
+    # docs/PREREG_SWITCH.md. Off by default.
+    retries: int = 1  # attempts per adopter flow; after a failure choose again among the untried candidates
+    dests: int = 0  # > 0: each source sends only to this many fixed random destinations
 
 
 @lru_cache(maxsize=1)
@@ -131,6 +135,10 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError("liars are modelled for the local and shared policies only")
     if cfg.copy_on_demand and (cfg.shards > 1 or cfg.multipath or cfg.chooser != "trust"):
         raise ValueError("copy_on_demand needs shards = 1, no multipath and the trust chooser")
+    if cfg.retries < 1 or cfg.dests < 0:
+        raise ValueError("retries >= 1, dests >= 0")
+    if cfg.retries > 1 and (cfg.shards > 1 or cfg.multipath or cfg.copy_on_demand or cfg.decoys):
+        raise ValueError("retries needs shards = 1, no multipath, no copy_on_demand and no decoys")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -191,6 +199,20 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         else:
             tb.record_split(*blame(path, drop_idx, receipting))
 
+    path_table = TrustTable("e2e")  # chooser "path"; a path starts at its source, so sources never share evidence
+    failed_at: dict[tuple[int, ...], int] = {}  # chooser "sticky": when a path last failed, cleared by a success
+
+    def record_path(path: tuple[int, ...], ok: bool) -> None:
+        if cfg.chooser == "path":
+            path_table.record([path], ok, None)
+        elif cfg.chooser == "sticky":
+            if ok:
+                failed_at.pop(path, None)
+            else:
+                fail_clock[0] += 1
+                failed_at[path] = fail_clock[0]
+
+    fail_clock = [0]
     convicted: set[int] = set()  # H-A4: ASes proven to drop; convicted attackers stop dropping
     first_conviction = -1
     spent: dict[int, int] = {}  # attacker "budget": packets dropped by each malicious AS in the current epoch
@@ -233,6 +255,12 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
             ranked = sorted(cands, key=lambda p: (any(a in malicious for a in p[1:-1]), len(p), p))
         elif cfg.chooser == "random":
             ranked = choose_rng.sample(cands, len(cands))
+        elif cfg.chooser == "shortest":
+            ranked = sorted(cands, key=lambda p: (len(p), p))
+        elif cfg.chooser == "sticky":
+            ranked = sorted(cands, key=lambda p: (failed_at.get(p, 0), len(p), p))
+        elif cfg.chooser == "path":
+            ranked = sorted(cands, key=lambda p: (len(p) - 1 - cfg.penalty * math.log(path_table.trust(p)), len(p), p))
         else:
             ranked = sorted(cands, key=lambda p: (cost(p), len(p), p))
         if cfg.copy_on_demand:
@@ -269,6 +297,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     choose_rng = random.Random(cfg.seed * 7919 + 3)  # used only by chooser="random": other runs are unchanged
     stats = {grp: [0, 0, 0] for grp in ("adopter", "other")}  # sent, delivered, exposed
     hops, copies, unreachable = [], 0, 0
+    first_try = [0, 0]  # adopters: flows delivered at the first attempt, attempts made
     packets = 0  # real packets and decoys sent (overhead)
     allbad = [0, 0]  # adopters' flows with no attacker-free candidate: sent, delivered
     decoy_rng = random.Random(cfg.seed * 7919 + 4)  # used only with decoys > 0: other runs are unchanged
@@ -276,6 +305,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     probes_sent = 0
     probe_table = TrustTable("e2e")  # used only with probe_judge
     replica_of: dict[int, list[int]] = {}
+    favourites = ({s: random.Random(f"{cfg.seed}-dests-{s}").sample([a for a in nodes if a != s], cfg.dests) for s in sources}
+                  if cfg.dests else {})
 
     def replicas(dst: int) -> list[int]:
         if dst not in replica_of:
@@ -294,7 +325,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         measuring = epoch >= cfg.warmup
         for _ in range(cfg.flows_per_epoch):
             src = flow_rng.choice(sources)
-            dst = flow_rng.choice(nodes)
+            dst = flow_rng.choice(favourites[src] if cfg.dests else nodes)
             if dst == src:
                 continue
             if cfg.replicas > 1:
@@ -325,6 +356,16 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 arrived += ok
                 if src in adopters:
                     record(src, p, ok, di)
+                    record_path(p, ok)
+            first_ok = ok_any
+            while src in adopters and not ok_any and len(chosen) < cfg.retries:
+                untried = [p for p in cands if p not in chosen] or cands
+                p = choose(src, untried)[0]
+                ok_any, di = forward(p, src, epoch, pkt_rng)
+                record(src, p, ok_any, di)
+                record_path(p, ok_any)
+                chosen.append(p)
+                flow_packets += 1
             if cfg.probes and src in adopters and probe_rng.random() < cfg.probes:
                 # H-B1: a disguised probe on the adopter's path; evidence only, not data. Its own random stream keeps
                 # the real packets' draws unchanged.
@@ -348,6 +389,9 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 hops.append(len(chosen[0]) - 1)
                 copies += len(chosen)
                 packets += flow_packets
+                if src in adopters:
+                    first_try[0] += first_ok
+                    first_try[1] += len(chosen)
                 if src in adopters and all(any(a in malicious for a in p[1:-1]) for p in cands):
                     allbad[0] += 1
                     allbad[1] += delivered
@@ -416,6 +460,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         "exposure_others": ratio(2, "other"),
         "mean_hops": statistics.fmean(hops) if hops else float("nan"),
         "copies_per_flow": copies / sent if sent else float("nan"),
+        "first_try_adopters": first_try[0] / stats["adopter"][0] if stats["adopter"][0] else float("nan"),
+        "attempts_adopters": first_try[1] / stats["adopter"][0] if stats["adopter"][0] else float("nan"),
         "packets_per_flow": packets / sent if sent else float("nan"),
         "allbad_share_adopters": allbad[0] / stats["adopter"][0] if stats["adopter"][0] else float("nan"),
         "delivery_allbad_adopters": allbad[1] / allbad[0] if allbad[0] else float("nan"),

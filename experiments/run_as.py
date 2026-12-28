@@ -17,6 +17,7 @@ grid:
   D   per-AS trust vs path switching: chooser x destinations per source x retries (docs/PREREG_SWITCH.md)
   E1, E3 .. E9  nine follow-up ideas, seeds 61-90 (docs/PREREG_IDEAS.md; H-E2 reuses E1's cells)
   F   combined attacks against the full defence, seeds 91-120 (docs/PREREG_COMBINED.md)
+  G   quiet phase before the attack, forgetting probe table, seeds 121-150 (same file)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -251,6 +252,18 @@ def grid(name, seeds):
                             for hide in (False, True):
                                 for rate in (0.4, 0.6, 0.8):
                                     yield ASConfig(**d, attacker="infer", theta=theta, withhold=hide, drop=rate)
+        elif name == "G":
+            # H-G1..H-G3 exactly as pre-registered in docs/PREREG_COMBINED.md (follow-up), on new seeds 121-150.
+            for m in (0.05, 0.1):
+                d = dict(seed=s + 120, mal_placement="top", mal_frac=m, receipt_frac=0.05, receipt_placement="top",
+                         blame_silent=True, probes=0.5, probe_judge=True, convict_tau=0.5)
+                yield ASConfig(**d)
+                for g in (1.0, 0.9, 0.8):
+                    q = dict(d, watch=10, probe_decay=g)
+                    yield ASConfig(**q)
+                    yield ASConfig(**q, drop=0.0)
+                    yield ASConfig(**q, attacker="infer", withhold=True)
+                    yield ASConfig(**q, attacker="infer", withhold=True, drop=0.6)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

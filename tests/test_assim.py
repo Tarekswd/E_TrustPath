@@ -278,3 +278,12 @@ def test_measured_adopters_get_receipts():
         kw = dict(epochs=1, warmup=0, flows_per_epoch=5)
         n = {p: run(ASConfig(**kw, receipt_placement=p))["n_receipting"] for p in ("rov", "rov_top", "rov_random")}
         assert n["rov"] == n["rov_top"] == n["rov_random"] > 10
+
+
+def test_forgetting_probe_table_convicts_attackers_that_start_late():
+    base = {**ALLBAD, "attacker": "adopter_aware", "receipt_frac": 1.0, "convict_tau": 0.5, "convict_min_obs": 3.0,
+            "probes": 1.0, "probe_judge": True, "drop": 1.0, "epochs": 12, "watch": 8}
+    keep, forget = run(ASConfig(**base), TINY), run(ASConfig(**base, probe_decay=0.5), TINY)
+    assert forget["convicted_true"] > keep["convicted_true"]
+    with pytest.raises(ValueError):
+        run(ASConfig(**base, probe_decay=0.0), TINY)

@@ -95,6 +95,7 @@ class ASConfig:
     bluff: float = 0.0  # H-E1: probability that a non-adopter sends a flow on a random candidate
     withhold: bool = False  # H-E5: malicious receipting ASes withhold the receipt of every packet they drop
     blame_silent: bool = False  # H-E5: the first silent receipting AS is a suspect too
+    probe_decay: float = 1.0  # H-G2: share of the judged-apart probe evidence kept from one epoch to the next
 
 
 @lru_cache(maxsize=1)
@@ -190,6 +191,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError(f"receipt_placement in {RECEIPT_PLACEMENTS}, watch >= 0")
     if not (0.0 <= cfg.theta <= 1.0 and 0.0 <= cfg.bluff <= 1.0):
         raise ValueError("theta and bluff in [0, 1]")
+    if not 0.0 < cfg.probe_decay <= 1.0:
+        raise ValueError("probe_decay in (0, 1]")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -402,6 +405,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         if epoch and (cfg.decay_pos, cfg.decay_neg) != (1.0, 1.0):
             for tb in [pooled, *tables.values()]:
                 tb.decay(cfg.decay_pos, cfg.decay_neg)
+        if epoch and cfg.probe_decay != 1.0:
+            probe_table.decay(cfg.probe_decay)
         spent.clear()
         measuring = epoch >= cfg.warmup
         for _ in range(cfg.flows_per_epoch):

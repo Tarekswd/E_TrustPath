@@ -37,3 +37,10 @@ No false-conviction hypothesis; false convictions are reported in every cell.
 Limits known in advance: probes are assumed unlinkable to adopters, silent adopters need no such assumption but must be a random, secret set. The learned
 attacker uses one simple model class. Conviction is assumed to stop an attacker.
 Results are reported whichever way they fall.
+
+## Exploratory follow-up H2 (planned after grid H was read; not a test of any registered hypothesis)
+H-J1 failed: silent adopters lose less than non-adopters. Suspected reason: Theorem 7 holds only until evidence is acted upon; convictions remove first
+the attackers on the silent adopters' own paths. H2 repeats the H-J1 cells with conviction off; the difference should vanish.
+Bluffing failed against the learned attacker. The strongest combination reported so far (probes 0.5, bluffing 0.2, tau 0.2) has only met `infer`, so H2
+runs it against a learner trained on it (seeds 1001-1010, same procedure). The eight trained models of grid H stay as they are.
+Seeds 181-210 as in grid H, for pairing.

@@ -43,6 +43,7 @@ URL = "https://publicdata.caida.org/datasets/as-relationships/serial-2/" + DATA.
 # docs/PREREG_HIDDEN.md: the eight defences and what all cells of grid H share (also used by train_attacker.py)
 DEFENCES_H = (dict(), dict(probes=0.5), dict(silent=0.25), dict(silent=0.5), dict(silent=1.0), dict(hide=0.5),
               dict(bluff=0.2), dict(bluff=0.2, silent=0.5))
+DEFENCE_H2 = dict(probes=0.5, bluff=0.2)
 COMMON_H = dict(mal_placement="top", receipt_frac=0.05, receipt_placement="top", blame_silent=True, probe_judge=True,
                 convict_tau=0.2, watch=10)
 
@@ -298,6 +299,17 @@ def grid(name, seeds):
                         yield ASConfig(**q, attacker="learned", theta=0.5, withhold=True, drop=rate)
                     yield ASConfig(**q, drop=0.8)
                     yield ASConfig(**q, drop=0.0)
+        elif name == "H2":
+            # Exploratory follow-up of grid H (docs/PREREG_HIDDEN.md): conviction off; probes and bluffing together.
+            for m in (0.05, 0.1):
+                q = dict(COMMON_H, seed=s + 180, mal_frac=m, withhold=True)
+                off = dict(q, convict_tau=0.0, silent=0.5)
+                yield ASConfig(**off, attacker="infer")
+                yield ASConfig(**off, attacker="learned", theta=0.5)
+                yield ASConfig(**off, bluff=0.2, attacker="learned", theta=0.5)
+                yield ASConfig(**q, **DEFENCE_H2, attacker="infer")
+                for rate in (0.4, 0.8):
+                    yield ASConfig(**q, **DEFENCE_H2, attacker="learned", theta=0.5, drop=rate)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

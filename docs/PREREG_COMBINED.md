@@ -83,3 +83,46 @@ Otherwise none: 780 runs, 30 seeds in each of 26 cells, code of 4a6d40f.
   of the loss: others stay at 0.82 / 0.73 against 0.98 in the placebo.
 - g = 0.8 is worse than 0.9 in every attacked cell. No false convictions with forgetting.
 Limit: a run ends 20 epochs after the attack starts. The quiet phase delays convictions; it need not prevent them for ever.
+
+# Second follow-up: detect the change instead of counting everything (H-I1 to H-I6)
+
+Written 2026-12-28, after the results of F2 and before implementation and any run of this grid, and committed first. **New seeds
+151-180**, grid name F3. No pilot.
+
+**Not a new idea.** Sequential change detection against attackers of reputation systems is known: Li and Wang, "Quickest
+Attack Detection in Multi-Agent Reputation Systems", IEEE JSTSP 2014 (doi 10.1109/JSTSP.2014.2309943), and a Bernoulli CUSUM for
+trust fraud in rating networks, Butt, arXiv 2606.05090 (preprint). The question here is only whether it repairs the quiet-phase
+weakness of this conviction rule, with disguised probes, shared blame and partial deployment.
+
+## Detector
+New parameter `cusum_h` (0 = off = as before). When on, it replaces the cumulative test on the judged-apart probe table. For
+each transit AS and each probe that yields evidence about it, with success weight a and blame weight b,
+S = max(0, S + b (1 - k) - a k). The AS is convicted at the end of an epoch once S has reached h and it has at least 20 probe
+observations, the same minimum as before. The reference value k is the threshold tau, so both tests have the same long-run limit
+on the failure share and differ only in what a good past is worth. h = 10 (1 - k), that is ten fully blamed failures in a
+row: h = 5 for k = 0.5 and h = 8 for k = 0.2. Fixed by this rule, not tuned. The other conviction test, on ordinary traffic, is unchanged.
+
+Arithmetic. For independent full-weight outcomes with an honest failure share of 0.05, the chance that one excursion reaches h is at
+most 2e-13 (k = 0.5) and 3e-10 (k = 0.2); at 0.15 it is 3e-8 and 5e-3. Expected probe observations to conviction after the
+change, whatever the length of the quiet phase: d = 0.8 with honest receipts 17 (k = 0.5) and 13 (k = 0.2); withholding, blame
+shared by two, d = 0.8: 50 and 29; d = 0.6: never and 50; d = 0.4: never and 200. The honest neighbour that shares the blame gets
+the same drift on that path, so false convictions are a real risk.
+
+## Grid
+Defence as in grid F with b = 0. m in {5, 10} %. Detectors: cumulative tau = 0.5; cumulative tau = 0.2; cumulative tau = 0.5 with
+forgetting g = 0.9; CUSUM k = 0.5; CUSUM k = 0.2.
+Attackers, start at epoch 10: always d = 0.8; combined (theta = 0, withholding) d = 0.8, 0.6, 0.4; on-off d = 0.8 (two epochs on,
+two off, honest receipts); placebo (d = 0).
+Control without a quiet phase (start at epoch 0): always and combined, d = 0.8, cumulative tau = 0.5 against CUSUM k = 0.5.
+2 x (5 x 6 + 4) = 68 cells, 2,040 runs.
+
+## Hypotheses (each for m = 5 % and 10 %; one Holm family; two-sided sign-flip tests)
+- H-I1: k = tau = 0.5: CUSUM raises true convictions over the cumulative test, for always and combined, d = 0.8.
+- H-I2: k = tau = 0.2: the same, for combined d = 0.6 and d = 0.4.
+- H-I3: in the same four comparisons CUSUM raises non-adopters' delivery.
+- H-I4 (two-sided): false convictions, CUSUM minus cumulative at 0.2, combined d = 0.8 and 0.6.
+- H-I5 (two-sided): on-off attacker: true convictions, CUSUM minus cumulative, at 0.5 and at 0.2.
+- H-I6 (two-sided): CUSUM k = 0.5 against forgetting g = 0.9, combined d = 0.8: non-adopters' delivery.
+Descriptive: the control without a quiet phase (if CUSUM gains as much there, the gain is not about the quiet phase); false
+convictions in the placebo; for each detector the worst attacker arm for non-adopters.
+Results are reported whichever way they fall.

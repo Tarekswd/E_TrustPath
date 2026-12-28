@@ -77,7 +77,8 @@ malicious AS that withholds receipts for the packets it drops defeats the usual 
 the first silent AS restores 82--92\,\% of the convictions.
 \item \emph{Combined attacks} (Section~\ref{sec:combined}). Against attackers that infer, withhold, lower their drop rate, and start with a
 quiet phase, the full defense at $\tau = 0.5$ removes at most about 3\,\% of non-adopters' losses. The quiet phase is the main reason. A
-threshold of 0.2 removes 42--56\,\%, and 56--65\,\% with bluffing.
+threshold of 0.2 removes 42--56\,\%, and 56--65\,\% with bluffing. Replacing the cumulative test by a change detector helps at
+$\tau = 0.5$ but hurts at 0.2, where plain counting does best.
 \end{itemize}
 The simulator, data, registrations, and analysis scripts are public.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
 
@@ -114,7 +115,9 @@ recognize routing defenses in mobile ad hoc networks from traffic. We found no e
 that infer from path choices which sources collect evidence.
 
 \textbf{Reputation.} Beta reputation~\cite{beta}, credibility weighting~\cite{peertrust,buchegger}, forgetting against
-on-off behavior~\cite{trustguard}, and Sybil identities~\cite{sybil} are established. AS-CRED~\cite{ascred} scores ASes from
+on-off behavior~\cite{trustguard}, and Sybil identities~\cite{sybil} are established. So is change detection: it has been used against
+rating attacks~\cite{quickest}, in place of forgetting in a Beta reputation system~\cite{pagehinkley}, and against malicious nodes
+in wireless mesh networks~\cite{meshcusum}. AS-CRED~\cite{ascred} scores ASes from
 BGP announcements. We use these mechanisms and do not claim them.
 
 % ---------------------------------------------------------------------------------------------------------------
@@ -241,9 +244,9 @@ confirmation on new seeds, not a blind test. Judging probes apart was found in a
 confirmed on new seeds. The receipt-placement grid uses $d = 0.2$ instead of the registered $0.8$, where localization was saturated.
 
 The main grids are path switching (3,240 runs), inferring attackers and the related questions of
-Sections~\ref{sec:infer}--\ref{sec:more} (4,620 runs, seeds 61--90), combined attacks (3,480 runs, seeds 91--120), and a
-follow-up on the quiet phase (780 runs, seeds 121--150). An
-earlier set of 16,110 runs covers adoption levels, receipt placement, baselines, and the full graph. Seventy-seven unit tests
+Sections~\ref{sec:infer}--\ref{sec:more} (4,620 runs, seeds 61--90), combined attacks (3,480 runs, seeds 91--120), and two
+follow-ups on the quiet phase (780 runs, seeds 121--150) and on change detection (2,040 runs, seeds 151--180). An
+earlier set of 16,110 runs covers adoption levels, receipt placement, baselines, and the full graph. Seventy-eight unit tests
 cover path construction, blame, determinism, and attacker behavior. Without attackers, simulated delivery matches the
 analytic value (0.9833 vs.\ 0.9826), and the bound of Theorem~\ref{thm:limit} was checked against exact binomial tests.
 
@@ -490,8 +493,50 @@ Table~\ref{tab:quiet} confirms the cause: ten quiet epochs cut the convictions o
 weak. Forgetting with $g = 0.9$ raises non-adopters' delivery in all four registered comparisons, but by at most 0.03, and
 raises convictions only at $d = 0.6$. It removes old successes but also shrinks the evidence, so that attackers may no longer reach the 20 required
 observations; $g = 0.8$ is worse than 0.9 throughout. A good record is thus a shield that a cumulative failure share cannot see
-through quickly. Tests for a \emph{change} in behavior may do better; we did not evaluate them. Our runs end 20 epochs after the
+through quickly. Our runs end 20 epochs after the
 attack starts, so the quiet phase delays convictions and need not prevent them forever.
+
+\begin{table}[t]
+\centering
+\caption{Non-adopters' delivery with five conviction tests on probe evidence, when attackers start after ten quiet epochs. No bluffing, 30 new seeds.}
+\label{tab:change}
+% source: results/stats_change.md
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+ & count & forget & CUSUM & count & CUSUM \\
+attacker & 0.5 & 0.5, $g{=}0.9$ & 0.5 & 0.2 & 0.2 \\
+\midrule
+\multicolumn{6}{@{}l}{$m = 5\,\%$} \\
+always, $d = 0.8$ & 0.812 & 0.840 & 0.870 & 0.926 & 0.925 \\
+on-off, $d = 0.8$ & 0.892 & 0.892 & 0.892 & 0.914 & 0.911 \\
+combined, $d = 0.8$ & 0.807 & 0.834 & 0.865 & 0.902 & 0.880 \\
+combined, $d = 0.6$ & 0.844 & 0.852 & 0.855 & 0.908 & 0.886 \\
+combined, $d = 0.4$ & 0.889 & 0.889 & 0.889 & 0.910 & 0.900 \\
+\midrule
+\multicolumn{6}{@{}l}{$m = 10\,\%$} \\
+always, $d = 0.8$ & 0.699 & 0.730 & 0.774 & 0.868 & 0.864 \\
+on-off, $d = 0.8$ & 0.832 & 0.832 & 0.833 & 0.866 & 0.860 \\
+combined, $d = 0.8$ & 0.695 & 0.728 & 0.770 & 0.824 & 0.789 \\
+combined, $d = 0.6$ & 0.752 & 0.765 & 0.772 & 0.845 & 0.811 \\
+combined, $d = 0.4$ & 0.825 & 0.826 & 0.825 & 0.857 & 0.839 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Detecting the change instead.} Change detectors are the standard answer to such attackers~\cite{quickest,pagehinkley}. We registered a test
+of one on further new seeds. For each probe that credits an AS with $a$ and blames it with $b$, a CUSUM
+$S \leftarrow \max(0, S + b(1-\tau) - a\tau)$ replaces the cumulative share, and the AS is convicted once $S$ reaches $10(1-\tau)$, i.e., ten fully
+blamed failures in a row, with the same minimum of 20 observations. This threshold was fixed in advance and not varied. A good past then counts
+for nothing, while the long-run limit stays at $\tau$.
+
+Table~\ref{tab:change} gives a mixed answer. At $\tau = 0.5$ and $d = 0.8$, the detector raises convictions by 3.4--6.0 per run and delivery by
+0.057--0.075, and it beats forgetting by 0.030 and 0.042. Without a quiet phase it brings no gain, so what it repairs is indeed the quiet phase.
+At $\tau = 0.2$, we predicted a gain and found a loss: 2.1--4.8 fewer convictions and 0.010--0.034 lower delivery at $d \in \{0.6, 0.4\}$.
+A likely reason is that the cumulative test can convict on a few failures among 20 observations, while the detector always needs the same net
+evidence. All these differences are significant. An on-off attacker (two epochs on, two off) is almost never convicted at
+$\tau = 0.5$ by any of the tests. No test convicts an honest AS in the placebo. Among the five tests, plain counting at $\tau = 0.2$
+leaves non-adopters best off against each attacker. Lowering the threshold thus matters more than a better statistic.
 
 \subsection{Further Results}\label{sec:more}
 
@@ -547,8 +592,8 @@ more than switching paths once sources can retry and revisit destinations; it ma
 from their path choices, and if they succeed, no analysis of adopters' own traffic can expose them. Disguised probes that are judged apart, receipts at
 the largest ASes, suspicion of silent ASes, and less uniform path choices by non-adopters each close part of the gap. Together they
 still leave 35--44\,\% of the loss against the most harmful attacker we tried, and with a threshold of 0.5 nearly all of it, because a
-short period of good behavior protects an attacker for long. Future work should test change detection on probe evidence, stronger inference attacks,
-and real path-validation receipts.
+short period of good behavior protects an attacker for long. A change detector repairs part of this, but less than a lower threshold does. Future work
+should tune such detectors, and test stronger inference attacks and real path-validation receipts.
 
 \section*{Acknowledgment}
 The author used an AI assistant (Anthropic's Claude) to help implement the simulator, run the analysis, and draft

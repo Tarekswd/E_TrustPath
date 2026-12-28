@@ -218,6 +218,22 @@ M.~Srivatsa, L.~Xiong, and L.~Liu, ``{TrustGuard}: Countering vulnerabilities
 \bibitem{sybil}
 J.~R. Douceur, ``The {Sybil} attack,'' in \emph{Proc. IPTPS}, ser. LNCS, 2002.
 
+\bibitem{quickest}
+S.~Li and X.~Wang, ``Quickest attack detection in multi-agent reputation
+  systems,'' \emph{IEEE J. Sel. Topics Signal Process.}, vol.~8, no.~4, pp.
+  653--666, 2014.
+
+\bibitem{pagehinkley}
+E.~Parhizkar, M.~H. Nikravan, R.~C. Holte, and S.~Zilles, ``Using change
+  detection to adapt to dynamically changing trustees,'' in \emph{Proc.
+  Canadian Conf. Artificial Intelligence}, 2022.
+
+\bibitem{meshcusum}
+J.~Dromard, R.~Khatoun, and L.~Khoukhi, ``Adaptive {CUSUM} algorithm to detect
+  malicious behaviors in wireless mesh networks,'' in \emph{Lecture Notes in
+  Computer Science}.\hskip 1em plus 0.5em minus 0.4em\relax Springer, 2014, pp.
+  29--41.
+
 \bibitem{ascred}
 J.~Chang, K.~K. Venkatasubramanian, A.~G. West, S.~Kannan, I.~Lee, and B.~T.
   Loo, ``{AS-CRED}: Reputation service for trustworthy inter-domain routing,''

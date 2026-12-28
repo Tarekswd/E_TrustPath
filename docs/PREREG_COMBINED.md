@@ -33,4 +33,42 @@ Descriptive: for each defence, the attacker arm that leaves non-adopters with th
 All five hypotheses form one Holm family. Results are reported whichever way they fall.
 
 ## Deviations and additions
+None: 3,480 runs as registered, 30 seeds in each of 116 cells, code of 2e9a91e.
+
+## Results (2026-12-28, results/stats_combined.md)
+- **H-F1 not supported.** Withholding changes true convictions by -0.07 / -0.13 (n.s.). There was nothing left to lower: at
+  tau = 0.5, d = 0.6 an attacker with honest receipts is convicted 0.3 / 0.4 times per run.
+- **H-F2 not supported; significant in the opposite direction** (+0.037 / +0.058). At tau = 0.5 the defence hardly convicts
+  anyone, so the attacker that drops more does more harm.
+- **H-F3 supported** in all four comparisons: +0.022 / +0.030 (d = 0.4), +0.065 / +0.083 (d = 0.6).
+- **H-F4:** 0.07 to 0.17 more false convictions per run at tau = 0.2, never significant. None occur with honest receipts
+  or in the placebo.
+- **H-F5:** bluffing helps at tau = 0.2: +0.064 / +0.138 (theta = 0), +0.014 / +0.014 (theta = 0.3).
+- **Worst case for non-adopters:** 0.799 / 0.683 without defence; 0.80 to 0.81 / 0.69 at tau = 0.5; 0.902 / 0.809 at
+  tau = 0.2; 0.917 / 0.851 at tau = 0.2 with bluffing. Placebo 0.98.
+
+**Not foreseen:** at tau = 0.5 even the always-dropping attacker is convicted only 3.5 of 14 and 6.2 of 27 to 28 times, against
+about 9 and 17 in H-E5. The difference is the start: here all attackers forward everything until epoch 10. The conviction
+rule counts evidence since epoch 0, so the good record of the quiet phase dilutes the later drops.
+
+# Follow-up: the quiet phase as a shield (H-G1 to H-G3)
+
+Written after the results above and before implementation and any run of this grid, and committed first. **New seeds
+121-150.** The hypotheses come from the grid F results; the seeds do not.
+
+Arithmetic: with n0 quiet epochs and equal traffic, the judged-apart failure share after T epochs of dropping is
+d T / (n0 + T). It reaches tau = 0.5 at T = n0 tau / (d - tau): 17 epochs for d = 0.8 and 50 for d = 0.6 (n0 = 10; 20 epochs
+remain in a run). If the probe table keeps a share g of its evidence per epoch, old successes fade: with g = 0.9 the times
+are about 7 and 14 epochs. Forgetting also shrinks the count, which must reach 20, so a small g can prevent convictions.
+
+New parameter `probe_decay` g (1 = as before): multiplies the evidence of the judged-apart probe table once per epoch.
+Defence as in grid F with tau = 0.5, b = 0. m in {5, 10} %. Cells: always-dropping, d = 0.8, starting at epoch 0 (g = 1);
+and, starting at epoch 10, g in {1, 0.9, 0.8} x {always d = 0.8, combined theta = 0 d = 0.8, combined theta = 0 d = 0.6,
+placebo}. 2 x 13 = 26 cells, 780 runs.
+- H-G1: g = 1, always: starting at epoch 10 instead of 0 lowers true convictions.
+- H-G2: g = 0.9 instead of 1 raises true convictions against the combined attacker, for d = 0.8 and d = 0.6.
+- H-G3: the same comparison raises non-adopters' delivery.
+g = 0.8 and false convictions are reported descriptively. One Holm family.
+
+## Deviations and additions (follow-up)
 (none yet)

@@ -300,3 +300,38 @@ def test_cusum_convicts_late_starters_and_spares_honest_ases():
     assert never["convicted_true"] <= count["convicted_true"]
     with pytest.raises(ValueError):
         run(ASConfig(**{**base, "probe_judge": False}, cusum_h=1.0), TINY)
+
+
+HIDDEN = {**ALLBAD, "adopt_frac": 0.5, "attacker": "infer", "receipt_frac": 1.0, "probe_judge": True, "convict_tau": 0.5,
+          "convict_min_obs": 3.0, "epochs": 12}
+
+
+def test_silent_adopters_are_never_flagged_and_give_evidence():
+    none, silent = run(ASConfig(**HIDDEN), TINY), run(ASConfig(**HIDDEN, silent=1.0), TINY)
+    assert silent["flagged_adopters"] == 0.0  # they never leave the shortest candidate
+    assert silent["convicted_true"] >= max(1, none["convicted_true"]) and silent["convicted_false"] == 0
+    assert math.isnan(none["delivery_silent"]) and 0.0 <= silent["drop_silent"] <= 1.0
+    # silent adopters without a judge that acts change nothing for anybody: same paths as with no adopters at all
+    quiet = {**HIDDEN, "convict_tau": 0.0}
+    a, b = run(ASConfig(**quiet, silent=1.0), TINY), run(ASConfig(**{**quiet, "adopt_frac": 0.0}), TINY)
+    assert a["delivery_all"] == b["delivery_all"]
+    with pytest.raises(ValueError):
+        run(ASConfig(**{**HIDDEN, "probe_judge": False}, silent=0.5), TINY)
+
+
+def test_hide_mixes_shortest_paths():
+    never, always = run(ASConfig(**HIDDEN, hide=0.0), TINY), run(ASConfig(**HIDDEN, hide=1.0), TINY)
+    assert always["flagged_adopters"] == 0.0
+    assert repr(never) == repr(run(ASConfig(**HIDDEN), TINY))
+
+
+def test_learned_attacker_uses_its_weights():
+    cfg = ASConfig(**{**HIDDEN, "attacker": "learned", "theta": 0.5, "convict_tau": 0.0})
+    log: list = []
+    spare_all = run(cfg, TINY, log, [50.0] + [0.0] * 7)
+    assert spare_all["dropped_malicious"] == 0 and spare_all["crossing_malicious"] > 0 and len(log[0]) == 9
+    assert run(cfg, TINY, None, [-50.0] + [0.0] * 7)["dropped_malicious"] > 0
+    # weight only on "ever off the shortest candidate" is attacker "infer" with theta = 0
+    rule = run(cfg, TINY, None, [-1.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+    same = run(ASConfig(**{**HIDDEN, "convict_tau": 0.0}), TINY)
+    assert rule["delivery_all"] == same["delivery_all"] and rule["flagged_adopters"] == same["flagged_adopters"]

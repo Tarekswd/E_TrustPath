@@ -40,6 +40,13 @@ from trustpath.assim import DATA, ASConfig, run  # noqa: E402
 URL = "https://publicdata.caida.org/datasets/as-relationships/serial-2/" + DATA.name
 
 
+# docs/PREREG_HIDDEN.md: the eight defences and what all cells of grid H share (also used by train_attacker.py)
+DEFENCES_H = (dict(), dict(probes=0.5), dict(silent=0.25), dict(silent=0.5), dict(silent=1.0), dict(hide=0.5),
+              dict(bluff=0.2), dict(bluff=0.2, silent=0.5))
+COMMON_H = dict(mal_placement="top", receipt_frac=0.05, receipt_placement="top", blame_silent=True, probe_judge=True,
+                convict_tau=0.2, watch=10)
+
+
 def grid(name, seeds):
     for s in seeds:
         if name == "T1":
@@ -280,6 +287,17 @@ def grid(name, seeds):
                 for h in (0.0, 5.0):
                     yield ASConfig(**d, convict_tau=0.5, cusum_h=h)
                     yield ASConfig(**d, convict_tau=0.5, cusum_h=h, attacker="infer", withhold=True)
+        elif name == "H":
+            # H-J1..H-J7 exactly as pre-registered in docs/PREREG_HIDDEN.md, on new seeds 181-210.
+            for m in (0.05, 0.1):
+                for defence in DEFENCES_H:
+                    q = dict(COMMON_H, seed=s + 180, mal_frac=m, **defence)
+                    for rate in (0.1, 0.2, 0.4, 0.6, 0.8):
+                        yield ASConfig(**q, attacker="infer", withhold=True, drop=rate)
+                    for rate in (0.4, 0.8):
+                        yield ASConfig(**q, attacker="learned", theta=0.5, withhold=True, drop=rate)
+                    yield ASConfig(**q, drop=0.8)
+                    yield ASConfig(**q, drop=0.0)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

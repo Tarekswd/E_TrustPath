@@ -1,0 +1,27 @@
+Theorem 1: error sum of the best possible test vs the bound (q0 = 0.0055, d = 0.8)
+eps     n  exact   bound   packets the bound demands for error sum 0.05 / exact need
+0.0     10  1.0000  0.5000       inf / inf
+0.0    100  1.0000  0.5000       inf / inf
+0.0    500  1.0000  0.5000       inf / inf
+0.01    10  0.9270  0.4849     750.7 / None
+0.01   100  0.6819  0.3679     750.7 / None
+0.01   500  0.3415  0.1079     750.7 / None
+0.05    10  0.6828  0.3741      79.4 / 185
+0.05   100  0.1611  0.0275      79.4 / 185
+0.05   500  0.0014  0.0000      79.4 / 185
+0.2     10  0.2192  0.1064      14.9 / 29
+0.2    100  0.0004  0.0000      14.9 / 29
+0.2    500  0.0000  0.0000      14.9 / 29
+1.0     10  0.0001  0.0000       1.5 / 3
+1.0    100  0.0000  0.0000       1.5 / 3
+1.0    500  0.0000  0.0000       1.5 / 3
+
+Proposition 2: simulated pooled failure share vs the law (200,000 flows)
+p=0.50 d=0.8 s=1.0: simulated 0.2666, law 0.2667
+p=1.67 d=0.8 s=1.0: simulated 0.4999, law 0.5000
+p=4.00 d=0.8 s=1.0: simulated 0.6403, law 0.6400
+p=1.00 d=0.8 s=0.5: simulated 0.2496, law 0.2500
+p=4.00 d=0.4 s=1.0: simulated 0.3206, law 0.3200
+
+Proposition 4: greedy vs best placement on 300 random small instances
+worst ratio greedy / optimum: 0.933 (guarantee 0.632)

@@ -1,9 +1,11 @@
+import itertools
+import math
 from pathlib import Path
 
 import pytest
 
 from trustpath import astopo
-from trustpath.assim import ASConfig, blame, run
+from trustpath.assim import DATA, ASConfig, blame, greedy_receipts, run
 
 TINY = Path(__file__).parent / "data" / "tiny.as-rel2.txt"
 SMALL = dict(n_transit=3, n_stubs=6, n_sources=4, k_paths=4, epochs=6, warmup=2, flows_per_epoch=40)
@@ -169,7 +171,7 @@ def test_novel_options_off_by_default():
     off = run(ASConfig(**ALLBAD, probes=0.0, liar_frac=0.0, copy_on_demand=False), TINY)
     assert repr(off) == repr(plain)
     assert plain["lies_reported"] == plain["lies_exposed"] == plain["framed_convicted"] == 0
-    for bad in (dict(probes=1.5), dict(liar_frac=-0.1), dict(liar_targets=-1), dict(policy="agreement", liar_frac=0.5),
+    for bad in (dict(probes=-0.1), dict(liar_frac=-0.1), dict(liar_targets=-1), dict(policy="agreement", liar_frac=0.5),
                 dict(copy_on_demand=True, shards=2), dict(copy_on_demand=True, chooser="oracle")):
         with pytest.raises(ValueError):
             run(ASConfig(**{**ALLBAD, **bad}), TINY)
@@ -229,3 +231,50 @@ def test_shortest_chooser_equals_non_adopters():
 def test_retries_reject_incompatible_modes():
     with pytest.raises(ValueError):
         run(ASConfig(**SMALL, retries=2, shards=2), TINY)
+
+
+# docs/PREREG_IDEAS.md
+def test_blame_with_a_withheld_receipt():
+    path = (0, 1, 2, 3, 4, 9)
+    assert blame(path, 3, {1, 3}) == ([1, 2], [3, 4])  # honest receipt: the dropper is a suspect
+    assert blame(path, 3, {1, 3}, withheld=True) == ([], [1, 2])  # withheld: it is cleared
+    assert blame(path, 3, {1, 3}, withheld=True, blame_silent=True) == ([], [1, 2, 3])
+    assert blame(path, 1, {1}, withheld=True) == ([], [])
+    assert blame(path, 4, {1}, blame_silent=True) == ([], [1, 2, 3, 4])  # the destination is never a suspect
+
+
+def test_greedy_receipts_split_paths_best():
+    def suspects(paths, chosen):
+        return sum(len(blame(p, i, set(chosen))[1]) for p in paths for i in range(1, len(p) - 1))
+
+    paths = [(0, 1, 2, 3, 4, 9), (0, 5, 3, 6, 9), (0, 1, 7, 3, 9)]
+    ases = {a for p in paths for a in p[1:-1]}
+    assert greedy_receipts(paths, 0) == []
+    for n in (1, 2, 3):
+        got = greedy_receipts(paths, n)
+        none, best = suspects(paths, ()), min(suspects(paths, c) for c in itertools.combinations(ases, n))
+        assert len(got) == n and none - suspects(paths, got) >= (1 - 1 / math.e) * (none - best)
+    assert suspects(paths, greedy_receipts(paths, 1)) == min(suspects(paths, (a,)) for a in ases)
+
+
+def test_inferring_attacker_flags_and_bluffing_hides():
+    base = dict(SMALL, mal_count=1, mal_placement="top", drop=1.0, watch=2)
+    r = run(ASConfig(**base, attacker="infer"), TINY)
+    assert r["flagged_others"] == 0.0  # without bluffing a non-adopter never leaves the shortest candidate
+    assert run(ASConfig(**base, attacker="infer", bluff=1.0), TINY)["flagged_others"] > 0.0
+    never = run(ASConfig(**{**base, "watch": SMALL["epochs"]}), TINY)
+    assert never["dropped_malicious"] == 0 and never["crossing_malicious"] > 0
+
+
+def test_more_than_one_probe_per_flow():
+    r = run(ASConfig(**SMALL, adopt_frac=1.0, attacker="adopter_aware", probes=2.5), TINY)
+    assert 2.2 < r["probes_per_flow"] < 2.8
+
+
+def test_measured_adopters_get_receipts():
+    from trustpath.assim import _rov_safe
+    assert {174, 1299, 3356} <= _rov_safe()
+    if DATA.exists():
+        kw = dict(epochs=1, warmup=0, flows_per_epoch=5)
+        n = {p: run(ASConfig(**kw, receipt_placement=p))["n_receipting"] for p in ("rov", "rov_top", "rov_random")}
+        assert n["rov"] == n["rov_top"] == n["rov_random"] > 10

@@ -15,6 +15,7 @@ grid:
   A   when every candidate is bad: more paths, redundancy, replicas, accountability, decoys (docs/PREREG_ALLBAD.md)
   N   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
   D   per-AS trust vs path switching: chooser x destinations per source x retries (docs/PREREG_SWITCH.md)
+  E1, E3 .. E9  nine follow-up ideas, seeds 61-90 (docs/PREREG_IDEAS.md; H-E2 reuses E1's cells)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -191,6 +192,48 @@ def grid(name, seeds):
                         for chooser in ("shortest", "sticky", "path", "trust", "oracle"):
                             yield ASConfig(**base, chooser=chooser)
                         yield ASConfig(**base, policy="shared")
+        elif name[0] == "E" and name[1:] in tuple("13456789"):
+            # H-E1..H-E9 exactly as pre-registered in docs/PREREG_IDEAS.md, on new seeds 61-90.
+            for m in (0.05, 0.1):
+                base = dict(seed=s + 60, mal_placement="top", mal_frac=m)
+                full = dict(receipt_frac=1.0, receipt_placement="top")
+                if name == "E1":
+                    for b in (0.0, 0.2):
+                        for theta in (0.0, 0.15, 0.3, 0.5):
+                            yield ASConfig(**base, watch=10, attacker="infer", theta=theta, bluff=b)
+                        yield ASConfig(**base, watch=10, bluff=b)
+                    yield ASConfig(**base, watch=10, attacker="adopter_aware")
+                    yield ASConfig(**base, watch=10, drop=0.0)
+                elif name == "E3":
+                    for tau, d, ps in ((0.5, 0.8, (0.5, 1.0, 2.5, 4.0)), (0.2, 0.8, (0.1, 0.25, 0.5, 1.0)), (0.5, 0.4, (1.0, 4.0))):
+                        for p in ps:
+                            yield ASConfig(**base, **full, attacker="adopter_aware", drop=d, convict_tau=tau, probes=p)
+                elif name == "E4":
+                    for tau, ds in ((0.2, (0.0, 0.1, 0.16, 0.25, 0.32)), (0.5, (0.0, 0.25, 0.4, 0.625, 0.8))):
+                        for d in ds:
+                            yield ASConfig(**base, **full, drop=d, convict_tau=tau)
+                elif name == "E5":
+                    for g in (0.05, 0.25, 1.0):
+                        for hide in (False, True):
+                            for fix in (False, True):
+                                yield ASConfig(**base, receipt_frac=g, receipt_placement="top", convict_tau=0.5,
+                                               withhold=hide, blame_silent=fix)
+                elif name in ("E6", "E7") and m == 0.05:
+                    for place in ("top", "random"):
+                        cell = dict(base, mal_placement=place, adopt_frac=1.0, drop=0.2)
+                        for rp in ("top", "greedy") if name == "E6" else ("rov", "rov_top", "rov_random"):
+                            for g in (0.01, 0.02, 0.05) if name == "E6" else (0.0,):
+                                yield ASConfig(**cell, receipt_frac=g, receipt_placement=rp)
+                elif name == "E8":
+                    for f in (0.1, 0.25, 0.5, 0.75):
+                        for att, d in (("always", 0.8), ("adopter_aware", 0.8), ("always", 0.0)):
+                            yield ASConfig(**base, adopt_frac=f, attacker=att, drop=d)
+                elif name == "E9":
+                    for onset in (0, 20):
+                        for g in (1.0, 0.9, 0.7):
+                            for policy in ("local", "shared"):
+                                yield ASConfig(**base, adopt_frac=1.0, epochs=40, warmup=20, watch=onset, policy=policy,
+                                               decay_pos=g, decay_neg=g)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

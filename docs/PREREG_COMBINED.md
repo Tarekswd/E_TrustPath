@@ -72,3 +72,14 @@ g = 0.8 and false convictions are reported descriptively. One Holm family.
 
 ## Deviations and additions (follow-up)
 The grid is called F2: the name G was taken by an earlier grid, noticed before any run of this one.
+Otherwise none: 780 runs, 30 seeds in each of 26 cells, code of 4a6d40f.
+
+## Results of the follow-up (2026-12-28, results/stats_quiet.md)
+- **H-G1 supported.** Ten quiet epochs cut true convictions of an always-dropping attacker from 8.9 to 4.2 (m = 5 %) and from
+  16.9 to 6.5 (10 %).
+- **H-G2 supported for d = 0.6 only** (+1.7 / +2.9, from 0.2 / 0.4). For d = 0.8 the change is +0.2 / -0.5 (n.s.).
+  Likely reason, not tested: forgetting also shrinks the count, so fewer attackers reach 20 observations.
+- **H-G3 supported** in all four comparisons: others +0.029 / +0.028 (d = 0.8), +0.009 / +0.013 (d = 0.6). This is a small part
+  of the loss: others stay at 0.82 / 0.73 against 0.98 in the placebo.
+- g = 0.8 is worse than 0.9 in every attacked cell. No false convictions with forgetting.
+Limit: a run ends 20 epochs after the attack starts. The quiet phase delays convictions; it need not prevent them for ever.

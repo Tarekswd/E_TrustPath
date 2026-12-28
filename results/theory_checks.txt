@@ -25,3 +25,19 @@ p=4.00 d=0.4 s=1.0: simulated 0.3206, law 0.3200
 
 Proposition 4: greedy vs best placement on 300 random small instances
 worst ratio greedy / optimum: 0.933 (guarantee 0.632)
+
+Theorem 5: worst drop rule on 2,000 random pairs of view laws obeys h_A >= e^-eps (h_N - delta)
+smallest margin 0.00e+00
+
+Proposition 6: flows before the first deviation, simulated vs (1 - r)/r
+r=0.1: 9.002 vs 9.000
+r=0.5: 1.008 vs 1.000
+r=0.9: 0.111 vs 0.111
+
+Theorem 7: k of n sources silent at random, worst case (half the sources dropped always, half never)
+k=10 t=0.1: mean 0.5004, P(<= mean - t) 0.3688 <= 0.8187
+k=10 t=0.2: mean 0.5004, P(<= mean - t) 0.1612 <= 0.4493
+k=37 t=0.1: mean 0.5000, P(<= mean - t) 0.0539 <= 0.4771
+k=37 t=0.2: mean 0.5000, P(<= mean - t) 0.0026 <= 0.0518
+k=75 t=0.1: mean 0.4999, P(<= mean - t) 0.0018 <= 0.2231
+k=75 t=0.2: mean 0.4999, P(<= mean - t) 0.0000 <= 0.0025

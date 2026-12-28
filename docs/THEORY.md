@@ -118,4 +118,9 @@ are not specific to networks. Two known cases:
 - *Route origin validation.* Stealthy hijacks (Chen et al., NDSS 2026) are related but not the same: there the defence itself removes the evidence,
   because validating neighbours filter the bad route. No attacker needs to recognise anyone. Only the last step carries over: a network that
   records without filtering sees more than one that filters.
+- *BGP monitoring.* Birge-Lee et al., "Global BGP Attacks that Evade Route Monitoring" (PAM 2025), hide a hijack from public monitors: harm is
+  kept away from known observers. This is Theorem 1(i) in routing, found before us; the observers' identity (public route collectors) leaks.
+Hidden observers of droppers exist too, in wireless networks: Pu and Lim (MILCOM 2015) let nodes pretend to be harvesting energy while they
+overhear their neighbours, and stealth probing (Avramopoulos and Rexford, USENIX ATC 2006) uses data packets as implicit probes. We did not
+find the point made here, that in a partly deployed defence acting on evidence is what gives an adopter away, nor silent adopters.
 The general trade-off between using information and being detected is also known: Wang, "Strategically Acting on Information", arXiv 2412.10564.

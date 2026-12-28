@@ -72,3 +72,34 @@ for _ in range(300):
         worst = min(worst, (none - cost(paths, greedy_receipts(paths, n))) / best)
 print(f"worst ratio greedy / optimum: {worst:.3f} (guarantee {1 - 1 / math.e:.3f})")
 assert worst >= 1 - 1 / math.e
+
+print("\nTheorem 5: worst drop rule on 2,000 random pairs of view laws obeys h_A >= e^-eps (h_N - delta)")
+rng = random.Random(5)
+gap = math.inf
+for _ in range(2000):
+    pa, pn = ([x / sum(v) for x in v] for v in ([rng.random() + 0.02 for _ in range(6)] for _ in range(2)))
+    eps = rng.choice((0.0, 0.2, 0.5))
+    delta = sum(max(0.0, n - math.exp(eps) * a) for a, n in zip(pa, pn))
+    for f in itertools.product((0.0, 0.8), repeat=6):  # extreme rules are enough: the bound is linear in f
+        ha, hn = sum(a * x for a, x in zip(pa, f)), sum(n * x for n, x in zip(pn, f))
+        gap = min(gap, ha - math.exp(-eps) * (hn - delta))
+assert gap >= -1e-12
+print(f"smallest margin {gap:.2e}")
+
+print("\nProposition 6: flows before the first deviation, simulated vs (1 - r)/r")
+for r in (0.1, 0.5, 0.9):
+    tot = 0
+    for _ in range(100_000):
+        while rng.random() >= r:
+            tot += 1
+    print(f"r={r}: {tot / 100_000:.3f} vs {(1 - r) / r:.3f}")
+    assert abs(tot / 100_000 - (1 - r) / r) < 0.1
+
+print("\nTheorem 7: k of n sources silent at random, worst case (half the sources dropped always, half never)")
+n, h = 112, [1.0] * 56 + [0.0] * 56
+for k in (10, 37, 75):
+    means = [sum(rng.sample(h, k)) / k for _ in range(50_000)]
+    for t in (0.1, 0.2):
+        freq, bound = sum(x <= 0.5 - t for x in means) / len(means), math.exp(-2 * k * t * t)
+        print(f"k={k} t={t}: mean {sum(means) / len(means):.4f}, P(<= mean - t) {freq:.4f} <= {bound:.4f}")
+        assert freq <= bound and abs(sum(means) / len(means) - 0.5) < 0.005

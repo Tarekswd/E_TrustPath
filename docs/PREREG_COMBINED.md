@@ -126,3 +126,28 @@ Control without a quiet phase (start at epoch 0): always and combined, d = 0.8, 
 Descriptive: the control without a quiet phase (if CUSUM gains as much there, the gain is not about the quiet phase); false
 convictions in the placebo; for each detector the worst attacker arm for non-adopters.
 Results are reported whichever way they fall.
+
+## Deviations and additions (second follow-up)
+None: 2,040 runs, 30 seeds in each of 68 cells, code of 1e581d8.
+Prior work found after the registration and before the results: Parhizkar et al., "Using Change Detection to Adapt to Dynamically
+Changing Trustees", Canadian AI 2022 (doi 10.21428/594757db.760cf870), adds the Page-Hinkley test to a Beta reputation system
+in place of forgetting, which is the same idea; Dromard et al., "Adaptive CUSUM Algorithm to Detect Malicious Behaviors in Wireless
+Mesh Networks", 2014 (doi 10.1007/978-3-662-43862-6_3). The detector is therefore not claimed as new.
+
+## Results of the second follow-up (2026-12-28, results/stats_change.md; m = 5 % / 10 %)
+- **H-I1 supported.** At 0.5, CUSUM convicts more attackers: +3.8 / +6.0 (always), +3.4 / +5.6 (combined), d = 0.8.
+- **H-I2 not supported; significant in the opposite direction.** At 0.2, CUSUM convicts fewer: -2.1 / -3.0 (d = 0.6),
+  -3.0 / -4.8 (d = 0.4).
+- **H-I3 split the same way.** Non-adopters' delivery: +0.058 / +0.075 and +0.057 / +0.074 at 0.5; -0.022 / -0.034 and
+  -0.010 / -0.018 at 0.2, all significant.
+- **H-I4:** 0.17 to 0.20 fewer false convictions per run, never significant.
+- **H-I5:** on-off attackers are hardly ever convicted at 0.5 by either test (at most 0.07 per run). At 0.2, CUSUM convicts
+  0.5 (n.s.) / 1.3 fewer.
+- **H-I6:** CUSUM at 0.5 beats forgetting with g = 0.9: +0.030 / +0.042.
+- **Control without a quiet phase:** no gain (always: identical; combined: 0.8 fewer convictions in both). The gain at 0.5 is
+  thus about the quiet phase.
+- No false convictions in the placebo with any detector.
+- **Worst arm for non-adopters:** count 0.5: 0.807 / 0.695; forgetting: 0.834 / 0.728; CUSUM 0.5: 0.855 / 0.770; CUSUM 0.2:
+  0.880 / 0.789; **count 0.2: 0.902 / 0.824**. Plain counting with a low threshold is the best of the five.
+Likely reason for the loss at 0.2, not tested: counting can convict on 20 observations with a few failures, whereas CUSUM
+always needs h = 8 units of net evidence. h was fixed by rule and not varied, so another h may do better.

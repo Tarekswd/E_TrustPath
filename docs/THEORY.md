@@ -97,6 +97,8 @@ E[mean of h over S] = mean of h over all n sources, and P(mean over S <= mean ov
 
 *Proof.* Traffic, path choices and the attacker's actions are functions of randomness that does not involve S, so S is uniform given all of
 them. The mean over S is a sample without replacement from fixed numbers in [0, 1]; apply Hoeffding (1963). QED
+The condition "until evidence is acted upon" matters: once attackers are convicted on the evidence of S, those on the paths of S are stopped first,
+so silent adopters then suffer less than the rest (seen in grid H, where H-J1 failed for this reason; with conviction off the gap vanishes).
 In Theorem 5 this is eps = delta = 0. The price is that silent adopters are harmed like non-adopters. The theorem needs S to be random:
 a known list of adopters, or adopters that differ from others in their traffic, breaks it.
 

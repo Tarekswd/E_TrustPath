@@ -82,6 +82,36 @@ def main(root="results"):
         table(lines, f"All cells, m = {m}", rows, cells,
               [da, do, "delivery_silent", "drop_silent", "drop_others", "convicted_true", "convicted_false", "first_conviction_epoch",
                "flagged_adopters", "flagged_others"])
+    h2 = load(Path(root) / "as-H2-30seeds/raw.csv")
+    if h2:
+        lines += ["\n## Exploratory H2 (planned after grid H was read)\n",
+                  "Drop rate on silent adopters minus non-adopters with conviction off:\n",
+                  "| cell | silent | others | difference | 95 % CI |", "|---|---|---|---|---|"]
+        for m in ms:
+            for defence, att in (("silent 0.5", "infer"), ("silent 0.5", "learned"), ("bluff + silent 0.5", "learned")):
+                q = dict(w(m, defence, att), convict_tau="0.0")
+                s, o = by_seed(h2, q, "drop_silent"), by_seed(h2, q, "drop_others")
+                mid, h, _, _ = describe([s[i] - o[i] for i in sorted(s, key=int)])
+                lines.append(f"| m={m}: {defence}, {att} d=0.8 | {sum(s.values()) / len(s):.4f} | {sum(o.values()) / len(o):.4f} | "
+                             f"{mid:+.4f} | {mid - h:+.4f} to {mid + h:+.4f} |")
+        cells = [(f"m={m} probes 0.5 + bluff 0.2: {' '.join(t)}", dict(w(m, "bluff", *t), probes="0.5"))
+                 for m in ms for t in (("infer", "0.8"), ("learned", "0.4"), ("learned", "0.8"))]
+        table(lines, "Probes and bluffing together, tau = 0.2", h2, cells,
+              [da, do, "delivery_all", "convicted_true", "convicted_false", "flagged_adopters", "flagged_others"])
+        lines += ["\nNon-adopters' delivery against learned d=0.8: paired differences (unadjusted 95 % CI)\n"]
+        for m in ms:
+            full = by_seed(h2, dict(w(m, "bluff", "learned"), probes="0.5"), do)
+            for q in ("none", "probes 0.5", "silent 0.5", "bluff", "bluff + silent 0.5"):
+                o = by_seed(rows, w(m, q, "learned"), do)
+                mid, h, _, _ = describe([full[i] - o[i] for i in sorted(full, key=int)])
+                lines.append(f"- m={m}: probes + bluff minus {q}: {mid:+.4f} +/- {h:.4f}")
+    lines += ["\n## Exploratory: the game if probes can be linked to adopters (row \"probes 0.5\" removed)\n"]
+    for m in ms:
+        names = [q for q in DEFENCES if q != "probes 0.5"]
+        x, y, lo, hi = equilibrium([[mean(rows, w(m, q, *att), "delivery_all")[0] for att in ATTACKERS] for q in names])
+        lines.append(f"- m = {m}: value {lo:.4f} to {hi:.4f}. Defender: "
+                     + ", ".join(f"{n} {v:.2f}" for n, v in zip(names, x) if v >= 0.01) + ". Attacker: "
+                     + ", ".join(f"{' '.join(t)} {v:.2f}" for t, v in zip(ATTACKERS, y) if v >= 0.01) + ".")
     print("\n".join(lines))
 
 

@@ -44,3 +44,19 @@ the attackers on the silent adopters' own paths. H2 repeats the H-J1 cells with 
 Bluffing failed against the learned attacker. The strongest combination reported so far (probes 0.5, bluffing 0.2, tau 0.2) has only met `infer`, so H2
 runs it against a learner trained on it (seeds 1001-1010, same procedure). The eight trained models of grid H stay as they are.
 Seeds 181-210 as in grid H, for pairing.
+
+## Results (results/stats_hidden.md; grid H 4,320 runs, H2 360 runs, all complete)
+- **H-J1 failed in all six cells.** Silent adopters are dropped less than non-adopters: -0.092 to -0.135 at d = 0.8. The prediction overlooked that
+  attackers are convicted during the run. H2 (exploratory), conviction off: +0.002 and -0.004, intervals inside +/- 0.02, for silent 0.5; with bluffing
+  -0.014 and -0.015, intervals that include 0 but reach beyond 0.02.
+- H-J2 confirmed (8 of 8): +5.8 to +8.6 convictions, +0.081 to +0.097 delivery of non-adopters.
+- H-J3: silent adopters protect non-adopters less than unlinkable probes do, -0.011 and -0.022.
+- H-J4 confirmed: +0.039 and +0.052 over hiding half of the flows of every adopter.
+- H-J5: price for adopters as a group, -0.030 and -0.054 against probes.
+- H-J6 confirmed: against bluffing alone, the learned attacker leaves non-adopters 0.141 and 0.249 lower than `infer` does.
+- H-J7 confirmed: silent adopters give back +0.064 and +0.100.
+- Learned attacker: against bluffing it flags 90-91 % of adopters and 10-18 % of non-adopters. Against silent 1 it flags both groups alike (15 and 13 %; 17 and 17 %).
+- Game: best pure defence and equilibrium are probes 0.5 against an always-dropping attacker (value 0.926 and 0.882 delivery of all sources). Exploratory,
+  without probes: mixtures of silent 1 and bluffing + silent 0.5, value 0.912 and 0.874.
+- H2, probes 0.5 + bluffing 0.2 against its own learner, d = 0.8: non-adopters 0.906 and 0.834. Bluffing adds only +0.003 and +0.008 to probes. The
+  earlier statement that bluffing forces attackers to choose between hiding and harm holds for the threshold rule only.

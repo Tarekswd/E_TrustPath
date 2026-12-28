@@ -197,6 +197,24 @@ N.~Schweitzer, K.~Danilchenko, and A.~Stulman, ``Passive reconnaissance of
   routing-layer defenses in {OLSR}-based {MANETs} using {ML},'' \emph{Computer
   Networks}, vol. 292, p. 112910, 2027.
 
+\bibitem{bgpevade}
+H.~Birge-Lee, M.~Apostolaki, and J.~Rexford, ``Global {BGP} attacks that evade
+  route monitoring,'' in \emph{Passive and Active Measurement (PAM)}, 2025, pp.
+  335--357.
+
+\bibitem{audit}
+J.~Garcia~Bourr{\'e}e, E.~Le~Merrer, G.~Tredan, and B.~Rottembourg,
+  ``Leveraging imperfect sources to detect fairwashing in black-box auditing,''
+  arXiv:2305.13883, 2023.
+
+\bibitem{acting}
+X.~Wang, ``Strategically acting on information,'' arXiv:2412.10564, 2024.
+
+\bibitem{camouflage}
+C.~Pu and S.~Lim, ``Spy vs. spy: Camouflage-based active detection in energy
+  harvesting motivated networks,'' in \emph{IEEE Military Communications
+  Conference (MILCOM)}, 2015, pp. 903--908.
+
 \bibitem{beta}
 A.~J{\o}sang and R.~Ismail, ``The beta reputation system,'' in \emph{Proc. 15th
   Bled Electronic Commerce Conference}, 2002, pp. 324--337.
@@ -242,6 +260,11 @@ J.~Chang, K.~K. Venkatasubramanian, A.~G. West, S.~Kannan, I.~Lee, and B.~T.
 \bibitem{bandits}
 T.~Lattimore and C.~Szepesv{\'a}ri, \emph{Bandit Algorithms}.\hskip 1em plus
   0.5em minus 0.4em\relax Cambridge University Press, 2020.
+
+\bibitem{hoeffding}
+W.~Hoeffding, ``Probability inequalities for sums of bounded random
+  variables,'' \emph{Journal of the American Statistical Association}, vol.~58,
+  no. 301, pp. 13--30, 1963.
 
 \bibitem{safeyet}
 {Cloudflare}, ``Is {BGP} safe yet? {List} of operators,''

@@ -220,3 +220,45 @@ Mixed equilibrium: value 0.8823 to 0.8823. Defender: probes 0.5 1.00. Attacker: 
 | bluff + silent 0.5: learned 0.8 | 30 | 0.917 | 0.819 | 0.857 | 0.342 | 0.444 | 8.800 | 0.300 | 12.867 | 0.582 | 0.208 |
 | bluff + silent 0.5: always 0.8 | 30 | 0.865 | 0.834 | 0.856 | 0.341 | 0.406 | 14.567 | 0.000 | 12.000 | 0.000 | 0.000 |
 | bluff + silent 0.5: always 0.0 | 30 | 0.982 | 0.981 | 0.982 | 0.000 | 0.000 | 0.000 | 0.000 | -1.000 | 0.000 | 0.000 |
+
+## Exploratory H2 (planned after grid H was read)
+
+Drop rate on silent adopters minus non-adopters with conviction off:
+
+| cell | silent | others | difference | 95 % CI |
+|---|---|---|---|---|
+| m=0.05: silent 0.5, infer d=0.8 | 0.8050 | 0.8032 | +0.0018 | -0.0091 to +0.0126 |
+| m=0.05: silent 0.5, learned d=0.8 | 0.8050 | 0.8032 | +0.0018 | -0.0091 to +0.0126 |
+| m=0.05: bluff + silent 0.5, learned d=0.8 | 0.5531 | 0.5671 | -0.0140 | -0.0568 to +0.0288 |
+| m=0.1: silent 0.5, infer d=0.8 | 0.8066 | 0.8105 | -0.0039 | -0.0128 to +0.0050 |
+| m=0.1: silent 0.5, learned d=0.8 | 0.8066 | 0.8105 | -0.0039 | -0.0128 to +0.0050 |
+| m=0.1: bluff + silent 0.5, learned d=0.8 | 0.5859 | 0.6012 | -0.0153 | -0.0361 to +0.0055 |
+
+### Probes and bluffing together, tau = 0.2
+
+| cell | n | delivery_adopters | delivery_others | delivery_all | convicted_true | convicted_false | flagged_adopters | flagged_others |
+|---|---|---|---|---|---|---|---|---|
+| m=0.05 probes 0.5 + bluff 0.2: infer 0.8 | 30 | 0.963 | 0.972 | 0.967 | 7.800 | 0.100 | 0.706 | 0.885 |
+| m=0.05 probes 0.5 + bluff 0.2: learned 0.4 | 30 | 0.977 | 0.915 | 0.946 | 5.067 | 0.033 | 0.903 | 0.183 |
+| m=0.05 probes 0.5 + bluff 0.2: learned 0.8 | 30 | 0.976 | 0.906 | 0.941 | 7.333 | 0.133 | 0.904 | 0.183 |
+| m=0.1 probes 0.5 + bluff 0.2: infer 0.8 | 30 | 0.952 | 0.972 | 0.962 | 11.667 | 0.100 | 0.799 | 0.968 |
+| m=0.1 probes 0.5 + bluff 0.2: learned 0.4 | 30 | 0.975 | 0.871 | 0.923 | 8.833 | 0.167 | 0.913 | 0.097 |
+| m=0.1 probes 0.5 + bluff 0.2: learned 0.8 | 30 | 0.975 | 0.834 | 0.904 | 11.567 | 0.167 | 0.914 | 0.097 |
+
+Non-adopters' delivery against learned d=0.8: paired differences (unadjusted 95 % CI)
+
+- m=0.05: probes + bluff minus none: +0.0978 +/- 0.0083
+- m=0.05: probes + bluff minus probes 0.5: +0.0030 +/- 0.0044
+- m=0.05: probes + bluff minus silent 0.5: +0.0167 +/- 0.0064
+- m=0.05: probes + bluff minus bluff: +0.0853 +/- 0.0072
+- m=0.05: probes + bluff minus bluff + silent 0.5: +0.0212 +/- 0.0083
+- m=0.1: probes + bluff minus none: +0.1268 +/- 0.0097
+- m=0.1: probes + bluff minus probes 0.5: +0.0082 +/- 0.0045
+- m=0.1: probes + bluff minus silent 0.5: +0.0310 +/- 0.0083
+- m=0.1: probes + bluff minus bluff: +0.1149 +/- 0.0083
+- m=0.1: probes + bluff minus bluff + silent 0.5: +0.0151 +/- 0.0099
+
+## Exploratory: the game if probes can be linked to adopters (row "probes 0.5" removed)
+
+- m = 0.05: value 0.9124 to 0.9124. Defender: silent 1 0.24, bluff + silent 0.5 0.76. Attacker: learned 0.8 0.98, always 0.8 0.02.
+- m = 0.1: value 0.8740 to 0.8740. Defender: silent 1 0.95, bluff + silent 0.5 0.05. Attacker: infer 0.4 0.06, learned 0.8 0.94.

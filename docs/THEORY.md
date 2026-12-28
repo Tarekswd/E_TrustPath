@@ -65,3 +65,57 @@ possible F.
 (a + b)^2 into a^2 + b^2: a gain of 2ab >= 0. If R grows, x's segment can only shrink, so a and b do not increase and
 the gain does not increase. Sums over paths keep both properties; the bound is that of Nemhauser, Wolsey and Fisher
 (1978). QED
+
+# Part 2: hiding the observers (H-J1 to H-J7)
+
+Setting as above. The attacker sees every packet that crosses it, with source, destination and path, and may use any strategy, including
+a learned one. It does not know who adopted. "Avoiding" adopters use their evidence to choose paths. "Silent" adopters choose paths
+exactly as non-adopters do and only record what happens to their packets.
+
+## Theorem 5 (nobody can spare a hidden observer without sparing the others)
+Let V be what the attacker knows about a source when it decides about a packet, with law P_A for adopters and P_N for non-adopters. Suppose
+P_N(E) <= e^eps P_A(E) + delta for every event E. If it drops non-adopters' packets with mean probability h_N, it drops
+adopters' packets with mean probability h_A >= e^-eps (h_N - delta).
+
+*Proof.* The drop probability is a function f(V) in [0, 1]. Integrating the assumption over the level sets {f > u}, u in [0, 1], gives h_N <=
+e^eps h_A + delta. QED (This is the post-processing property of differential privacy; only its use here is specific.)
+
+## Proposition 6 (acting on evidence reveals the observer)
+Non-adopters always take the shortest candidate. Then an attacker that marks a source at its first other choice never marks a
+non-adopter. An adopter that leaves the shortest candidate with probability r on each flow that crosses the attacker, independently,
+gives it on average (1 - r)/r flows before it is marked, and for this attacker no finite eps with delta = 0 exists in Theorem 5 after the mark.
+
+*Proof.* The number of flows before the first deviation is geometric. QED
+So mixing in shortest-path flows only postpones the mark. Observers either act on what they learn or stay hidden, unless non-adopters
+deviate too (bluffing).
+
+## Theorem 7 (silent adopters)
+Let S be a uniformly random set of k sources among the n that do not avoid (non-adopters and silent adopters), unknown to the attacker, and let
+all n choose paths by the same rule, which does not depend on who is in S. Fix any attacker strategy. Until evidence of S is acted upon,
+S is independent of all traffic and of all drops. Let h_i be the drop rate that source i suffers. Then
+E[mean of h over S] = mean of h over all n sources, and P(mean over S <= mean over n - t) <= exp(-2 k t^2).
+
+*Proof.* Traffic, path choices and the attacker's actions are functions of randomness that does not involve S, so S is uniform given all of
+them. The mean over S is a sample without replacement from fixed numbers in [0, 1]; apply Hoeffding (1963). QED
+In Theorem 5 this is eps = delta = 0. The price is that silent adopters are harmed like non-adopters. The theorem needs S to be random:
+a known list of adopters, or adopters that differ from others in their traffic, breaks it.
+
+## Proposition 8 (the game against a counting rule)
+The defender fixes tau; the attacker then chooses d, knowing tau. An attacker that is convicted stops for good. With silent adopters the evidence
+is not diluted, so by Proposition 3 it is safe in the long run exactly if d < d*(tau) = tau / (tau + s (1 - tau)). Over a horizon that is long
+compared with the time to a conviction, its best reply is a rate just below d*, and its harm per packet tends to d*. d* increases in tau, so
+the defender's best threshold is the smallest one that honest ASes survive.
+
+*Proof.* Any d > d* is convicted in finite expected time, so its harm per packet tends to 0 as the horizon grows; any d < d* does harm d. QED
+In a short run, convictions take time, and a higher d can do more harm. The grid measures that case.
+
+## The same structure elsewhere (no new experiment)
+Theorems 1, 5 and 7 use only three facts: harm is chosen per target, an observer sees only its own treatment, and the observer's role may leak. They
+are not specific to networks. Two known cases:
+- *Platform audits.* A platform can recognise the auditor and answer it honestly (audit manipulation, "fairwashing"). This is studied in its own right,
+  for example Garcia Bourree et al., arXiv 2305.13883 and 2505.04796. Theorem 1(i) is the case of a recognised auditor, Theorem 7 that of
+  audits through a random set of ordinary users.
+- *Route origin validation.* Stealthy hijacks (Chen et al., NDSS 2026) are related but not the same: there the defence itself removes the evidence,
+  because validating neighbours filter the bad route. No attacker needs to recognise anyone. Only the last step carries over: a network that
+  records without filtering sees more than one that filters.
+The general trade-off between using information and being detected is also known: Wang, "Strategically Acting on Information", arXiv 2412.10564.

@@ -1,0 +1,39 @@
+# Pre-registration: hidden observers, a learning attacker, and the game (H-J1 to H-J7)
+
+Written 2026-12-28, before implementation and before any run, and committed first. Method as in PREREG_COMBINED.md: 30 seeds per cell, paired by
+seed, two-sided sign-flip tests, one Holm family, adjusted p < 0.05. **New seeds 181-210**, grid name H. No pilot. Theory: docs/THEORY.md, part 2.
+
+## New mechanisms (off by default)
+- `silent` s: a random share s of the adopters is silent: they choose paths as non-adopters do (including bluffing) and only record.
+- `hide` h: every adopter sends each flow on the shortest candidate with probability h, else by trust. Alternative to `silent`.
+- In both cases, evidence from flows sent on the non-adopter rule goes into the separately judged table that probes used so far.
+- Attacker `learned`: like `infer`, but flags a source when a logistic regression on what the colluding attackers saw of it says "adopter" with
+  probability above theta = 0.5. Inputs: share of flows off the shortest candidate, whether there was any, their number, number of crossing flows,
+  their rate per epoch, mean rank and mean extra hops of the chosen path. Trained once per defence, knowing the defence, on seeds
+  1001-1010 with true labels, first on data against `infer`, then on that plus data against its own first version. Training seeds are never tested.
+
+## Grid
+Top-degree attackers, m in {5, 10} %, f = 0.5, local evidence, start at epoch 10, receipts at the top 5 %, silent ASes suspected, conviction by counting
+at tau = 0.2 after 20 observations. All attackers withhold receipts except "always" and the placebo.
+Defences (8): none (ordinary evidence only); probes 0.5 per adopter flow; silent s = 0.25, 0.5, 1; hide h = 0.5; bluffing 0.2; bluffing 0.2 with
+silent 0.5.
+Attackers (9): infer (theta = 0) with d = 0.1, 0.2, 0.4, 0.6, 0.8; learned with d = 0.4, 0.8; always d = 0.8; placebo d = 0.
+2 x 8 x 9 = 144 cells, 4,320 runs. New outputs: drop rate by attackers among crossing flows, for silent adopters and for non-adopters; delivery of
+silent adopters.
+
+## Hypotheses (each for m = 5 % and 10 %)
+- H-J1 (equivalence, not in the Holm family): silent 0.5, for infer d = 0.8 and learned d = 0.8, and for bluffing + silent with learned: the drop rate of silent
+  adopters minus that of non-adopters has a 95 % interval inside +/- 0.02.
+- H-J2: silent 0.5 instead of none raises true convictions and non-adopters' delivery, for infer and learned, d = 0.8.
+- H-J3 (two-sided): silent 0.5 minus probes 0.5, infer d = 0.8: non-adopters' delivery. Both give about the same number of hidden packets.
+- H-J4: silent 0.5 gives non-adopters higher delivery than hide 0.5, infer d = 0.8 (Proposition 6).
+- H-J5 (two-sided): the price: adopters' delivery, silent 0.5 minus probes 0.5, infer d = 0.8.
+- H-J6: with bluffing only, learned d = 0.8 leaves non-adopters with lower delivery than infer d = 0.8.
+- H-J7: against learned d = 0.8, adding silent 0.5 to bluffing raises non-adopters' delivery.
+Descriptive: the game. Payoff = delivery of all sources; rows = defences, columns = the eight dropping attackers. Report each defence's worst case, the best
+pure defence and the mixed equilibrium, and which d the attacker prefers. Quality of the learned attacker: share of adopters and non-adopters flagged.
+No false-conviction hypothesis; false convictions are reported in every cell.
+
+Limits known in advance: probes are assumed unlinkable to adopters, silent adopters need no such assumption but must be a random, secret set. The learned
+attacker uses one simple model class. Conviction is assumed to stop an attacker.
+Results are reported whichever way they fall.

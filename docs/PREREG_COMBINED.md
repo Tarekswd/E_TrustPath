@@ -71,4 +71,4 @@ placebo}. 2 x 13 = 26 cells, 780 runs.
 g = 0.8 and false convictions are reported descriptively. One Holm family.
 
 ## Deviations and additions (follow-up)
-(none yet)
+The grid is called F2: the name G was taken by an earlier grid, noticed before any run of this one.

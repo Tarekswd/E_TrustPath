@@ -264,6 +264,22 @@ def grid(name, seeds):
                     yield ASConfig(**q, drop=0.0)
                     yield ASConfig(**q, attacker="infer", withhold=True)
                     yield ASConfig(**q, attacker="infer", withhold=True, drop=0.6)
+        elif name == "F3":
+            # H-I1..H-I6 exactly as pre-registered in docs/PREREG_COMBINED.md (second follow-up), on new seeds 151-180.
+            for m in (0.05, 0.1):
+                d = dict(seed=s + 150, mal_placement="top", mal_frac=m, receipt_frac=0.05, receipt_placement="top",
+                         blame_silent=True, probes=0.5, probe_judge=True)
+                for det in (dict(convict_tau=0.5), dict(convict_tau=0.2), dict(convict_tau=0.5, probe_decay=0.9),
+                            dict(convict_tau=0.5, cusum_h=5.0), dict(convict_tau=0.2, cusum_h=8.0)):
+                    q = dict(d, watch=10, **det)
+                    yield ASConfig(**q)
+                    yield ASConfig(**q, drop=0.0)
+                    yield ASConfig(**q, attacker="on_off")
+                    for rate in (0.8, 0.6, 0.4):
+                        yield ASConfig(**q, attacker="infer", withhold=True, drop=rate)
+                for h in (0.0, 5.0):
+                    yield ASConfig(**d, convict_tau=0.5, cusum_h=h)
+                    yield ASConfig(**d, convict_tau=0.5, cusum_h=h, attacker="infer", withhold=True)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

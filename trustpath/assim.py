@@ -96,6 +96,7 @@ class ASConfig:
     withhold: bool = False  # H-E5: malicious receipting ASes withhold the receipt of every packet they drop
     blame_silent: bool = False  # H-E5: the first silent receipting AS is a suspect too
     probe_decay: float = 1.0  # H-G2: share of the judged-apart probe evidence kept from one epoch to the next
+    cusum_h: float = 0.0  # H-I1: > 0 = judge the probe table by a CUSUM with reference convict_tau and this threshold
 
 
 @lru_cache(maxsize=1)
@@ -193,6 +194,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
         raise ValueError("theta and bluff in [0, 1]")
     if not 0.0 < cfg.probe_decay <= 1.0:
         raise ValueError("probe_decay in (0, 1]")
+    if cfg.cusum_h < 0 or (cfg.cusum_h > 0 and not (cfg.probe_judge and cfg.convict_tau > 0)):
+        raise ValueError("cusum_h >= 0, and it needs probe_judge and convict_tau > 0")
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
@@ -388,6 +391,7 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
     probe_rng = random.Random(cfg.seed * 7919 + 5)  # used only with probes > 0
     probes_sent = 0
     probe_table = TrustTable("e2e")  # used only with probe_judge
+    cusum: dict[int, float] = {}  # H-I1: transit AS -> evidence of a change; old successes cannot push it below 0
     replica_of: dict[int, list[int]] = {}
     favourites = ({s: random.Random(f"{cfg.seed}-dests-{s}").sample([a for a in nodes if a != s], cfg.dests) for s in sources}
                   if cfg.dests else {})
@@ -471,10 +475,13 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                 if cfg.probe_judge:
                     # N1: probe evidence apart from real traffic, so the attacker's good treatment of adopters'
                     # real packets cannot dilute it
-                    if pok:
-                        probe_table.record(list(chosen[0][1:-1]), True, None)
-                    else:
-                        probe_table.record_split(*split(chosen[0], pdi))
+                    good, blamed = (list(chosen[0][1:-1]), []) if pok else split(chosen[0], pdi)
+                    probe_table.record_split(good, blamed)
+                    if cfg.cusum_h > 0:
+                        for a in good:
+                            cusum[a] = max(0.0, cusum.get(a, 0.0) - cfg.convict_tau)
+                        for a in blamed:
+                            cusum[a] = cusum.get(a, 0.0) + (1.0 - cfg.convict_tau) / len(blamed)
                 else:
                     record(src, chosen[0], pok, pdi)
                 probes_sent += measuring
@@ -507,7 +514,8 @@ def run(cfg: ASConfig, data: str | Path = DATA) -> dict:
                     first_conviction = epoch if first_conviction < 0 else first_conviction
                 elif cfg.probe_judge:
                     pa, pb = probe_table.alpha.get(a, 1.0) - 1.0, probe_table.beta.get(a, 1.0) - 1.0
-                    if pa + pb >= cfg.convict_min_obs and pb / (pa + pb) >= cfg.convict_tau:
+                    if pa + pb >= cfg.convict_min_obs and (
+                            cusum.get(a, 0.0) >= cfg.cusum_h if cfg.cusum_h > 0 else pb / (pa + pb) >= cfg.convict_tau):
                         convicted.add(a)
                         first_conviction = epoch if first_conviction < 0 else first_conviction
 

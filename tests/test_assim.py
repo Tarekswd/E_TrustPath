@@ -287,3 +287,16 @@ def test_forgetting_probe_table_convicts_attackers_that_start_late():
     assert forget["convicted_true"] > keep["convicted_true"]
     with pytest.raises(ValueError):
         run(ASConfig(**base, probe_decay=0.0), TINY)
+
+
+def test_cusum_convicts_late_starters_and_spares_honest_ases():
+    base = {**ALLBAD, "attacker": "adopter_aware", "receipt_frac": 1.0, "convict_tau": 0.5, "convict_min_obs": 3.0,
+            "probes": 1.0, "probe_judge": True, "drop": 1.0, "epochs": 12, "watch": 8}
+    count, change = run(ASConfig(**base), TINY), run(ASConfig(**base, cusum_h=1.0), TINY)
+    assert change["convicted_true"] > count["convicted_true"]
+    assert change["convicted_false"] == 0
+    assert change["first_conviction_epoch"] >= 8
+    never = run(ASConfig(**base, cusum_h=1e9), TINY)
+    assert never["convicted_true"] <= count["convicted_true"]
+    with pytest.raises(ValueError):
+        run(ASConfig(**{**base, "probe_judge": False}, cusum_h=1.0), TINY)

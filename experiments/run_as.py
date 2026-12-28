@@ -16,6 +16,7 @@ grid:
   N   disguised probes, framing attack on conviction, copies on demand (docs/PREREG_NOVEL.md)
   D   per-AS trust vs path switching: chooser x destinations per source x retries (docs/PREREG_SWITCH.md)
   E1, E3 .. E9  nine follow-up ideas, seeds 61-90 (docs/PREREG_IDEAS.md; H-E2 reuses E1's cells)
+  F   combined attacks against the full defence, seeds 91-120 (docs/PREREG_COMBINED.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -234,6 +235,22 @@ def grid(name, seeds):
                             for policy in ("local", "shared"):
                                 yield ASConfig(**base, adopt_frac=1.0, epochs=40, warmup=20, watch=onset, policy=policy,
                                                decay_pos=g, decay_neg=g)
+        elif name == "F":
+            # H-F1..H-F5 exactly as pre-registered in docs/PREREG_COMBINED.md, on new seeds 91-120.
+            for m in (0.05, 0.1):
+                base = dict(seed=s + 90, mal_placement="top", mal_frac=m, watch=10)
+                yield ASConfig(**base)
+                yield ASConfig(**base, attacker="infer")
+                for tau in (0.5, 0.2):
+                    for b in (0.0, 0.2):
+                        d = dict(base, receipt_frac=0.05, receipt_placement="top", blame_silent=True, probes=0.5,
+                                 probe_judge=True, convict_tau=tau, bluff=b)
+                        yield ASConfig(**d)
+                        yield ASConfig(**d, drop=0.0)
+                        for theta in (0.0, 0.3):
+                            for hide in (False, True):
+                                for rate in (0.4, 0.6, 0.8):
+                                    yield ASConfig(**d, attacker="infer", theta=theta, withhold=hide, drop=rate)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

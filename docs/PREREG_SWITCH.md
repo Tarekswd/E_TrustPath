@@ -41,4 +41,21 @@ paper and report must say that per-AS trust does not improve delivery over simpl
 describe any remaining benefit as fewer attempts only. Results are reported whichever way they fall.
 
 ## Deviations and additions
-(none yet)
+None: the grid ran as registered (3,240 runs, 30 seeds in each of 108 cells). environment.txt names commit 5d25718, which
+only added docs/PREREG_IDEAS.md; the runs used the code of 1555cc2, loaded before that commit.
+
+## Results (2026-12-28, results/stats_switch.md)
+- H-D1 supported: with uniform destinations and one attempt, trust delivers +0.034 (m = 5 %) and +0.040 (m = 10 %) more
+  than sticky and path, which cannot learn there.
+- H-D2 supported: at D = 3 that advantage is gone. Its change is -0.040 to -0.054, so path scoring is then ahead of trust
+  in the means (0.846 vs 0.836 at 5 %, 0.751 vs 0.737 at 10 %; not a registered test).
+- H-D3: with three attempts, trust minus path scoring is +0.0006 (n.s.) and +0.0024 at D = 10, -0.0001 (n.s.) and +0.0025
+  at D = 3. Trust minus sticky is +0.0011 (n.s.) to +0.0066 there. At D = 0 trust leads by +0.006 to +0.011.
+- H-D4 partly supported: trust needs fewer attempts than shortest and sticky in every cell. Against path scoring the
+  saving is at most 0.007 attempts per flow at D = 10 and not significant at D = 3.
+
+**Decision rule: triggered.** No advantage at D = 10 or D = 3 with three attempts reaches 0.01. The paper and the report
+must therefore say that per-AS trust does not improve delivery over simple path switching when senders can retry and
+talk to the same destinations repeatedly. What remains is fewer attempts (small), an advantage for destinations seen
+only once, and what a path score cannot give: evidence against a named AS, on which conviction and the protection of
+non-adopters rest. Unregistered observation: path switching used longer first paths (3.36 to 3.52 hops vs 3.25 to 3.27).

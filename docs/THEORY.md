@@ -126,3 +126,29 @@ Hidden observers of droppers exist too, in wireless networks: Pu and Lim (MILCOM
 overhear their neighbours, and stealth probing (Avramopoulos and Rexford, USENIX ATC 2006) uses data packets as implicit probes. We did not
 find the point made here, that in a partly deployed defence acting on evidence is what gives an adopter away, nor silent adopters.
 The general trade-off between using information and being detected is also known: Wang, "Strategically Acting on Information", arXiv 2412.10564.
+
+# Part 3: what gives a watcher away (H-K1 to H-K8)
+
+## Theorem 9 (convictions leak little, because each one costs an attacker)
+Setting of Theorem 7: S is a uniformly random secret set of k among n sources whose traffic and path choices do not depend on S. The attackers may adapt to
+everything they see. S influences what they see only through convictions. Let at most M ASes be convictable, each at one of at most R instants or
+never, and convictions be permanent. Then with L = (R + 1)^M:
+(i) the attackers' whole view carries at most log2 L = M log2(R + 1) bits about S;
+(ii) for every set G of g sources that they name, P(|G and S| >= x) <= L P(H >= x), with H hypergeometric (g draws, k marked among n). In
+particular they name all of S (g = k) with probability at most L / C(n, k).
+
+*Proof.* Fix all randomness that does not involve S (traffic, link losses, the attackers' coins). The view, and so G, is then a function of the
+conviction record alone, because an adaptive attacker acts on nothing else that depends on S. There are at most L records. (i) The view has at most
+L values given the fixed randomness, which is independent of S. (ii) G is one of at most L fixed sets; union bound. QED
+So judging evidence only every B epochs divides R by B, and the bound falls with the logarithm. The bound says how much can leak at most, not how much
+does. An attacker with many disposable ASes (large M) is not bounded usefully: with M log2(R + 1) >= log2 C(n, k) the theorem is empty.
+
+## Theorem 10 (private path choice)
+Non-adopters take the shortest of K candidates, but with probability b a uniformly random one. An adopter follows its own preference with probability r and the
+non-adopters' rule otherwise. If r <= 1 - e^-eps and r <= (e^eps - 1) / (K / b - 1), then for each flow and each candidate p,
+e^-eps <= P_A(p) / P_N(p) <= e^eps, and after F flows the ratio of the two laws is at most e^(F eps), whatever the preference and however it adapts to the past.
+
+*Proof.* P_A(p) >= (1 - r) P_N(p) gives the lower side. P_A(p) <= (1 - r) P_N(p) + r and P_N(p) >= b / K give P_A / P_N <= 1 + r (K / b - 1).
+Ratios multiply over flows. QED
+With K = 8 and b = 0.2 the second condition is r <= (e^eps - 1) / 39: eps = 0.5, 1, 2 allow an adopter to act on 1.7, 4.4 and 16 % of its flows. An
+adopter that must stay deniable can therefore hardly act at all: private choice is close to silence. This is ordinary randomised response; only the use is specific.

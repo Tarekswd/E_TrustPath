@@ -2,6 +2,7 @@ import itertools
 import math
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from trustpath import astopo
@@ -335,3 +336,52 @@ def test_learned_attacker_uses_its_weights():
     rule = run(cfg, TINY, None, [-1.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0])
     same = run(ASConfig(**{**HIDDEN, "convict_tau": 0.0}), TINY)
     assert rule["delivery_all"] == same["delivery_all"] and rule["flagged_adopters"] == same["flagged_adopters"]
+
+
+def test_sleuth_finds_the_watchers_from_convictions():
+    from trustpath.sleuth import Sleuth
+    # 6 attackers with separate victims, 12 sources, 3 watchers: exactly the attackers whose victims include a watcher are convicted
+    sources, watchers = list(range(100, 112)), {100, 103, 104}
+    s = Sleuth(list(range(6)), sources, 3, 0.5, 5.0, 0, 1)
+    for a in range(6):
+        for u in (2 * a, 2 * a + 1):
+            s.bad[a, u] = 10.0
+    s.judge()
+    s.update({a: 0 for a in range(6) if {sources[2 * a], sources[2 * a + 1]} & watchers}, set(), 1)
+    clean = {x for a in (3, 4, 5) for x in sources[2 * a:2 * a + 2]}
+    assert all(s.posterior[s.col[x]] < 0.05 for x in clean)
+    assert s.auc(watchers, set()) > 0.8 and abs(s.posterior.sum() - 3) < 1e-6
+    s.update({}, set(sources[:2]), 1)
+    assert s.posterior[0] == s.posterior[1] == 0.0
+    t = Sleuth([0], sources, 3, 0.5, 5.0, 0, 1)
+    t.update({}, set(), 0)  # nothing public yet: the prior
+    assert np.allclose(t.posterior, 3 / 12) and t.auc(watchers, set()) == 0.5
+
+
+def test_conviction_policies():
+    base = {**HIDDEN, "silent": 1.0, "watch": 2, "drop": 1.0}
+    now = run(ASConfig(**base), TINY)
+    assert repr(now) == repr(run(ASConfig(**base, convict_delay=0, convict_batch=1, quorum=0), TINY))
+    late = run(ASConfig(**base, convict_delay=3), TINY)
+    assert late["first_conviction_epoch"] == now["first_conviction_epoch"] + 3
+    batch = run(ASConfig(**base, convict_batch=5), TINY)
+    assert (batch["first_conviction_epoch"] - 2 + 1) % 5 == 0
+    assert run(ASConfig(**base, quorum=10**6), TINY)["convicted_true"] == 0
+    r = run(ASConfig(**{**base, "attacker": "sleuth", "silent": 0.5}), TINY)
+    assert 0.0 <= r["sleuth_auc"] <= 1.0 and 0.0 <= r["spared_silent"] <= 1.0
+    assert run(ASConfig(**{**base, "attacker": "sleuth", "test_share": 0.0}), TINY)["dropped_malicious"] == 0
+    with pytest.raises(ValueError):
+        run(ASConfig(**base, private=1.0), TINY)
+
+
+def test_private_choice_keeps_its_promise():
+    from trustpath.assim import act_share
+    for eps in (0.1, 0.5, 1.0, 2.0):
+        for k in (2, 4, 8):
+            for b in (0.1, 0.5, 1.0):
+                r = act_share(eps, b, k)
+                other = [1 - b + b / k] + [b / k] * (k - 1)
+                for favourite in range(k):
+                    mine = [(1 - r) * q + r * (j == favourite) for j, q in enumerate(other)]
+                    assert all(math.exp(-eps) - 1e-9 <= x / y <= math.exp(eps) + 1e-9 for x, y in zip(mine, other))
+    assert run(ASConfig(**HIDDEN, bluff=0.2, private=2.0), TINY)["delivery_adopters"] > 0

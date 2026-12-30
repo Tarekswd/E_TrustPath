@@ -44,6 +44,8 @@ URL = "https://publicdata.caida.org/datasets/as-relationships/serial-2/" + DATA.
 DEFENCES_H = (dict(), dict(probes=0.5), dict(silent=0.25), dict(silent=0.5), dict(silent=1.0), dict(hide=0.5),
               dict(bluff=0.2), dict(bluff=0.2, silent=0.5))
 DEFENCE_H2 = dict(probes=0.5, bluff=0.2)
+# docs/PREREG_LEAKS.md, part 2: private path choice; silent 1 is the limit eps = 0
+DEFENCES_K = (dict(bluff=0.2, silent=1.0), *(dict(bluff=0.2, private=e) for e in (0.5, 1.0, 2.0)))
 COMMON_H = dict(mal_placement="top", receipt_frac=0.05, receipt_placement="top", blame_silent=True, probe_judge=True,
                 convict_tau=0.2, watch=10)
 
@@ -310,6 +312,18 @@ def grid(name, seeds):
                 yield ASConfig(**q, **DEFENCE_H2, attacker="infer")
                 for rate in (0.4, 0.8):
                     yield ASConfig(**q, **DEFENCE_H2, attacker="learned", theta=0.5, drop=rate)
+        elif name == "K":
+            # H-K1..H-K8 exactly as pre-registered in docs/PREREG_LEAKS.md, on new seeds 211-240.
+            policies = (dict(), dict(convict_batch=5), dict(convict_delay=5), dict(convict_batch=10), dict(quorum=5))
+            for m in (0.05, 0.1):
+                q = dict(COMMON_H, seed=s + 210, mal_frac=m, drop=0.8, withhold=True)
+                for silent, pols in ((0.5, policies), (0.25, policies[:2])):
+                    for pol in pols:
+                        for att in (dict(attacker="infer"), dict(attacker="sleuth"), dict(attacker="sleuth", test_share=0.5)):
+                            yield ASConfig(**q, silent=silent, **pol, **att)
+                for defence in DEFENCES_K:
+                    yield ASConfig(**q, **defence, attacker="infer")
+                    yield ASConfig(**q, **defence, attacker="learned", theta=0.5)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

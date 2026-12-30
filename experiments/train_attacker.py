@@ -1,6 +1,6 @@
 """Train attacker "learned" (docs/PREREG_HIDDEN.md): one logistic regression per defence of grid H, on seeds 1001-1010.
 
-    python experiments/train_attacker.py [H2]     # writes trustpath/learned_attacker.json; H2: adds only that model
+    python experiments/train_attacker.py [H2|K]   # writes trustpath/learned_attacker.json; H2 or K: adds only those models
 
 Round 1 fits what the attackers saw while "infer" attacked; round 2 adds what they saw while the round-1 model attacked.
 """
@@ -13,13 +13,13 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_as import COMMON_H, DEFENCE_H2, DEFENCES_H  # noqa: E402
+from run_as import COMMON_H, DEFENCE_H2, DEFENCES_H, DEFENCES_K  # noqa: E402
 
 from trustpath.assim import LEARNED, ASConfig, defence_key, run  # noqa: E402
 
-H2 = sys.argv[1:] == ["H2"]
-if H2:
-    DEFENCES_H = (DEFENCE_H2,)
+EXTRA = {"H2": (DEFENCE_H2,), "K": DEFENCES_K}.get("".join(sys.argv[1:]))  # adds only these models
+if EXTRA:
+    DEFENCES_H = EXTRA
 SEEDS = range(1001, 1011)
 KEYS = [defence_key(ASConfig(**d)) for d in DEFENCES_H]
 
@@ -64,7 +64,7 @@ def main():
                 flag = a[:, 1:] @ np.array(models[d]) > 0
                 print(f"round {rnd} {KEYS[d]}: {len(a)} views, flags adopters {flag[a[:, 0] == 1].mean():.3f}, "
                       f"others {flag[a[:, 0] == 0].mean():.3f}", flush=True)
-    old = json.loads(LEARNED.read_text(encoding="utf-8")) if H2 else {}
+    old = json.loads(LEARNED.read_text(encoding="utf-8")) if EXTRA else {}
     LEARNED.write_text(json.dumps({**old, **dict(zip(KEYS, models))}, indent=1) + "\n", encoding="utf-8")
 
 

@@ -40,7 +40,7 @@ Path-aware networking, fault localization, partial deployment, packet dropping, 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Introduction}
 
-\IEEEPARstart{A}{n} autonomous system (AS) that silently drops packets is hard to locate from outside. Many systems address this: they
+\IEEEPARstart{A}{n} autonomous system (AS) that silently drops packets is hard to locate from outside, as even ordinary faults are~\cite{tulip,lifeguard}. Many systems address this: they
 hide probes in tunnels~\cite{stealth}, ask routers for authenticated receipts~\cite{shortmac,faultprints,rfl,securefl}, or let the source try
 another path~\cite{acr}, which architectures such as SCION~\cite{scion} make easy. Their security analysis asks whether an attacker can drop a \emph{protected} packet without
 being found. No such system will be used by everybody at once, and this raises a question that the analysis leaves open: what if the attacker leaves protected
@@ -86,7 +86,7 @@ choose where to place detectors against a strategic attacker~\cite{inspection}; 
 monitors~\cite{bgpevade}, and platforms can answer auditors differently from users~\cite{audit}. We found no earlier study of on-path attackers that infer from path choices which sources collect evidence.
 
 \textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. Measurement has the same problem: networks treat probes differently from data~\cite{debuglet}, and a network that must report on sampled packets would favor them, unless it learns only after forwarding which packets are in the sample~\cite{retrosampling}. This hides which \emph{packets} count, but not which \emph{sources} ask, and our attacker chooses among sources. Closest to our idea, NANO~\cite{nano} detects discrimination by Internet providers from ordinary traffic that participating clients record passively, because probes can be recognized. Passive observation is therefore not new. NANO compares providers and does not treat a provider that finds out who participates; we study how participants are found out, notably by their choice of paths, and what a random and secret choice of them guarantees. In energy-harvesting networks, nodes pretend to be
-harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from observations across paths without extra traffic~\cite{mixtom}. Economics has studied how acting on information reveals it~\cite{acting}. We did not find the case studied here,
+harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from observations across paths without extra traffic~\cite{mixtom}. Economics has studied how acting on information reveals it~\cite{acting}, and how hidden protection works: visible locks may shift crime to the unprotected, whereas a hidden car-tracking device deters thieves from all cars~\cite{lojack}. If thieves can tell which cars may carry it, part of the theft moves to the others~\cite{lojackmx}. Our result is the counterpart for packet dropping, where the hidden device must also not betray itself by its choice of path. We did not find the case studied here,
 where path choice itself reveals the observers and some of them therefore give up avoidance.
 
 \textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} and Wendlandt et al.~\cite{acr} switch paths until one works, overlays~\cite{ron} route around failures, and
@@ -95,7 +95,7 @@ networks~\cite{scherrer2021,scherrer2020}.
 
 \textbf{Partial deployment and reputation.} A few large ASes help routing security far more than random participants~\cite{chan,gill,lychev,bgpisec,smallg,umeda,plaus}, and
 real adoption has been measured~\cite{rovista,rodday}, although uncontrolled observation can credit the wrong AS~\cite{reuter}. Beta reputation~\cite{beta}, credibility weighting~\cite{peertrust,buchegger}, forgetting~\cite{trustguard},
-Sybil identities~\cite{sybil}, AS-level scores from BGP~\cite{ascred}, and change detection~\cite{quickest,pagehinkley,meshcusum} are established. We use such tools and do not claim them.
+Sybil identities~\cite{sybil}, AS-level scores from BGP~\cite{ascred,aswatch}, and change detection~\cite{quickest,pagehinkley,meshcusum} are established. We use such tools and do not claim them.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Model}\label{sec:model}
@@ -204,7 +204,7 @@ $(1-|E|/k)\,q$. With $q \approx 0.8$ and $\tau = 0.2$, more than three quarters 
 \begin{corollary}[Infiltration]\label{cor:sybil}
 If the attacker controls $c$ of the $n$ sources from which $S$ is drawn, it obtains $kc/n$ places on average, and if members do not know each other, these reveal only themselves.
 \end{corollary}
-Corollary~\ref{cor:exposed} then applies with the infiltrators as $E$. What must be limited is $c/n$. Addresses and accounts cost nothing, so $S$ must be drawn among certified ASes, with one place each. Infiltrators can also lie; Section~\ref{sec:liars} tests this.
+Corollary~\ref{cor:exposed} then applies with the infiltrators as $E$. What must be limited is $c/n$. Addresses and accounts cost nothing, so $S$ must be drawn among certified ASes, with one place each, and the draw must be verifiable (Section~\ref{sec:discussion}). If members could merely claim to have been drawn, all $c$ would claim it: with $c/n = 10\,\%$ and a quarter of the sources drawn, infiltrators would be 31\,\% of the members instead of 10\,\%. Infiltrators can also lie; Section~\ref{sec:liars} tests this.
 
 \textbf{Convictions leak little.} The attackers see who is convicted and when, and this depends on $S$. Suppose that at most $M$ ASes can be convicted, each once, at one of $R$ instants or never. Then there are at most
 $L = (R+1)^M$ conviction records. Fix all other randomness: whatever the attackers do is a function of the record, so everything they see carries at most $\log_2 L$ bits about $S$, and the probability that they name all $k$
@@ -336,7 +336,7 @@ on request & 0.0 & 0.00 & 0.906 & 0.0 & 0.00 & 0.852 \\
 \textbf{Path choice.} If ordinary sources always take the shortest candidate, one deviation gives an adopter away. In our earlier grids, this lowered the AUC with which active adopters locate attackers from 0.98 to 0.54 at $m = 5\,\%$. Irregular
 ordinary sources blur the signal but do not remove it: a trained attacker still spares 48\,\% of the active adopters and 21\,\% of the others at $m = 5\,\%$, and 67\,\% and 22\,\% at 10\,\% (significant).
 
-Could an adopter act only as much as is deniable? If ordinary sources take a random candidate with probability 0.2, limiting each path choice to odds of $e^\epsilon$, as in randomized response, allows an adopter to act on 1.7, 4.4, and 16\,\% of its
+Could an adopter act only as much as is deniable? If ordinary sources take a random candidate with probability 0.2, limiting each path choice to odds of $e^\epsilon$, as in randomized response~\cite{warner}, allows an adopter to act on 1.7, 4.4, and 16\,\% of its
 flows for $\epsilon = 0.5$, 1, and 2. Even at $\epsilon = 2$, its delivery rises by only 0.017 and 0.024 compared with full silence. Deniable action is close to no action.
 
 \textbf{Convictions.} We built attackers that treat convictions as test results and infer from them, by Monte Carlo sampling over all candidate sets, who is silent. They do learn: the AUC with which they rank silent adopters above others is 0.66 and
@@ -446,7 +446,7 @@ $m = 5\,\%$ and from 0.8 to 4.0 at 10\,\% (significant); with 10\,\% liars, it r
 A second rule, which also requires that at least half of the reporters with evidence on an AS see a failure share of $\tau$ themselves, lowers the false convictions by 1.4 and 1.1 (significant) and has no significant effect on true ones, but costs 0.002 and 0.006 of delivery. It leaves 1.2 and 1.4 at 10\,\% liars and 2.6 and 3.0 at 30\,\%, still several times the number without lies. Few reporters cross a given AS often, so a minority of all adopters can be a majority there.
 True convictions are hardly affected by lies.
 
-Two stricter rules, tested on new seeds without receipts, stop more lies but are expensive. The first ignores the 30\,\% of reporters who accuse an AS most and convicts only if the rest still reach $\tau$. At 30\,\% liars, it lowers the false convictions from 3.4 to 1.0 at $m = 5\,\%$ and from 3.4 to 1.1 at 10\,\%; at 10\,\% liars, 0.3 and 0.4 remain. The second splits
+Two stricter rules, tested on new seeds without receipts, stop more lies but are expensive. The first, a one-sided form of the trimming used in Byzantine-robust learning~\cite{trimmed}, ignores the 30\,\% of reporters who accuse an AS most and convicts only if the rest still reach $\tau$. At 30\,\% liars, it lowers the false convictions from 3.4 to 1.0 at $m = 5\,\%$ and from 3.4 to 1.1 at 10\,\%; at 10\,\% liars, 0.3 and 0.4 remain. The second splits
 the adopters into two random groups and convicts only if both agree. It leaves 1.3 and 1.5, a larger reduction than we had predicted. However, the evidence per AS shrinks: without any liars, true convictions fall from 6.1 to 3.3 and from 11.4 to 6.9 with the first rule, and to 2.9 and 4.7 with the second (significant for the first; not tested for the second). In a comparison added after the results, at 30\,\% liars, the others keep
 only 30--41\,\% of their gain over no defense. Such rules pay only if a wrong conviction is much worse than a missed attacker, or if there are enough members to make up for the lost evidence. Silent adopters therefore need members that are certified and vetted.
 
@@ -458,7 +458,7 @@ receipts~\cite{vpm}, and per-packet schemes add 2 to 96 bytes of header~\cite{se
 
 \textbf{Who benefits.} Visible systems protect their users well \emph{because} attackers spare them. Adopters of requested localization receive 0.982 in Table~\ref{tab:systems}, but only 0.930 with silent adopters and 0.941 with probes. Over all sources, the difference between
 requested localization and silent adopters nearly vanishes for degree-weighted attackers (0.917 against 0.921) and is larger for highest-degree ones (0.872 against 0.890). A selfish source thus prefers a visible system. That system shifts the damage to others and leaves the attackers in place; silent adopters remove them. This
-is a public good, and like others it needs a sponsor, such as an operator association, a large customer that places sensors, or a regulator. At half adoption, the shifted damage is hidden in the average. It is largest where few adopt, which is where every deployment starts.
+is a public good. For hidden car-tracking devices, buyers were estimated to receive less than 10\,\% of the social benefit, so that too few are bought~\cite{lojack}. Silent detection likewise needs a sponsor, such as an operator association, a large customer that places sensors, or a regulator. At half adoption, the shifted damage is hidden in the average. It is largest where few adopt, which is where every deployment starts.
 
 \subsection{Choosing the Parameters}\label{sec:params}
 
@@ -506,9 +506,9 @@ several losses. The check thus shows that silent observation works with real pac
 % ---------------------------------------------------------------------------------------------------------------
 \section{Deployment and Limits}\label{sec:discussion}
 
-\textbf{Who draws the set?} The proof needs a random and secret set. Each certified AS can draw for itself with a private coin and tell nobody. No list then exists that could be stolen, and an infiltrator reveals only itself.
+\textbf{Who draws the set?} The proof needs a random and secret set. Each certified AS can draw for itself and tell nobody. No list then exists that could be stolen, and an infiltrator reveals only itself. A private coin is not enough, however, since every infiltrator would claim to have won. Cryptographic sortition~\cite{algorand} solves this: each AS registers one key, a public random seed is drawn afterwards, and an AS is a member if the output of a verifiable random function~\cite{vrf} under its key and the seed falls below a threshold. Only the AS can compute the output, but it can prove it. The size of the set is then random; given its size, the set is uniform, as Theorem~\ref{thm:silent} requires. The proof must go to the collector only, with the reports, or it would be a mark itself. We did not implement this.
 
-\textbf{Who collects the evidence?} A collector that sees reports knows the reporters. Threshold aggregation such as STAR~\cite{star} reveals a value only once enough clients have reported the same one; a report ``AS $x$ failed'' fits this form. Reports should travel at fixed times and sizes, also from sources that have nothing to report,
+\textbf{Who collects the evidence?} A collector that sees reports knows the reporters, all the more if they prove their membership. Ring verifiable random functions~\cite{ringvrf} could prove that some certified AS was drawn without telling which. Threshold aggregation such as STAR~\cite{star} reveals a value only once enough clients have reported the same one; a report ``AS $x$ failed'' fits this form. Reports should travel at fixed times and sizes, also from sources that have nothing to report,
 since otherwise the reporting itself is a mark. We did not implement this.
 
 \textbf{Who acts?} A conviction is a statistical statement about an AS and not a proof for a court. The mildest consequence needs no authority: publish the statement and let sources and neighbors route around the AS. Peering and transit contracts could refer to it. As Table~\ref{tab:robust} shows, the

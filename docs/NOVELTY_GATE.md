@@ -145,3 +145,16 @@ FAIR, coward attacks, Chiu et al. and the two BGP stealth papers. Read: abstract
 
 Verdict: no earlier work found on on-path attackers that infer from path choices who collects evidence, or on observers that give up avoidance for that reason.
 Limit: search engines and abstracts; paywalled full texts were not all read.
+
+### Second pass (2026-12-31)
+
+About 40 more queries (OpenAlex, Crossref, web) outside the narrow topic: economics of hidden protection, secret committees, selective attacks, anonymity, honeypots, robust aggregation. Read: abstracts.
+
+| work | overlap | consequence |
+|---|---|---|
+| Ayres and Levitt (QJE 1998), Gonzalez-Navarro (AEJ Applied 2013) | hidden car trackers deter theft of all cars, visible protection may shift crime, buyers get < 10 % of the benefit | the general principle "hidden protection is a public good" is NOT new; cited in related work and costs. New here: packet dropping, the leak through path choice, the guarantee |
+| Algorand (SOSP 2017), RFC 9381, ring VRFs (ePrint 2023/002) | secret, provable self-selection | found a gap: a private coin cannot be checked, so all infiltrators would claim membership; the paper now proposes a verifiable draw (not implemented) |
+| Warner (1965), Yin et al. (ICML 2018) | randomized response; trimming | credited where used |
+| tulip (SOSP 2003), LIFEGUARD (SIGCOMM 2012), ASwatch (SIGCOMM 2015) | locating ordinary faults; AS reputation | cited |
+
+Verdict unchanged. Same limit as above.

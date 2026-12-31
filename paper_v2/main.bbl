@@ -21,6 +21,17 @@
 \providecommand{\BIBdecl}{\relax}
 \BIBdecl
 
+\bibitem{tulip}
+R.~Mahajan, N.~Spring, D.~Wetherall, and T.~Anderson, ``User-level {Internet}
+  path diagnosis,'' in \emph{ACM Symposium on Operating Systems Principles
+  (SOSP)}, 2003, pp. 106--119.
+
+\bibitem{lifeguard}
+E.~Katz-Bassett, C.~Scott, D.~R. Choffnes, {\'I}.~Cunha, V.~Valancius,
+  N.~Feamster, H.~V. Madhyastha, T.~Anderson, and A.~Krishnamurthy,
+  ``{LIFEGUARD}: Practical repair of persistent route failures,'' in \emph{ACM
+  SIGCOMM}, 2012, pp. 395--406.
+
 \bibitem{stealth}
 I.~Avramopoulos and J.~Rexford, ``Stealth probing: Efficient data-plane
   security for {IP} routing,'' in \emph{Proc. USENIX Annual Technical
@@ -68,7 +79,7 @@ V.~N. Padmanabhan and D.~R. Simon, ``Secure traceroute to detect faulty or
 
 \bibitem{paai}
 X.~Zhang, A.~Jain, and A.~Perrig, ``Packet-dropping adversary identification
-  for data plane security,'' in \emph{Proc. ACM CoNEXT}, 2008.
+  for data plane security,'' in \emph{Proc. ACM CoNEXT}, 2008, pp. 1--12.
 
 \bibitem{veriflo}
 U.~Tefek, E.~Esiner, F.~Kottmann, and D.~Chen, ``{VeriFLo}: Verifiable
@@ -82,7 +93,7 @@ K.~Argyraki, P.~Maniatis, and A.~Singla, ``Verifiable network-performance
 
 \bibitem{fair}
 C.~Pappas, R.~M. Reischuk, and A.~Perrig, ``{FAIR}: Forwarding accountability
-  for {Internet} reputability,'' in \emph{Proc. IEEE ICNP}, 2015.
+  for {Internet} reputability,'' in \emph{Proc. IEEE ICNP}, 2015, pp. 189--200.
 
 \bibitem{pqm}
 S.~Goldberg, D.~Xiao, E.~Tromer, B.~Barak, and J.~Rexford, ``Path-quality
@@ -92,12 +103,12 @@ S.~Goldberg, D.~Xiao, E.~Tromer, B.~Barak, and J.~Rexford, ``Path-quality
 \bibitem{opt}
 T.~H.-J. Kim, C.~Basescu, L.~Jia, S.~B. Lee, Y.-C. Hu, and A.~Perrig,
   ``Lightweight source authentication and path validation,'' in \emph{Proc. ACM
-  SIGCOMM}, 2014.
+  SIGCOMM}, 2014, pp. 271--282.
 
 \bibitem{icing}
 J.~Naous, M.~Walfish, A.~Nicolosi, D.~Mazi{\`e}res, M.~Miller, and A.~Seehra,
   ``Verifying and enforcing network paths with {ICING},'' in \emph{Proc. ACM
-  CoNEXT}, 2011.
+  CoNEXT}, 2011, pp. 1--12.
 
 \bibitem{epic}
 M.~Legner, T.~Klenze, M.~Wyss, C.~Sprenger, and A.~Perrig, ``{EPIC}: Every
@@ -126,7 +137,7 @@ B.~Liu, J.~T. Chiang, J.~J. Haas, and Y.-C. Hu, ``Coward attacks in vehicular
 \bibitem{karlof}
 C.~Karlof and D.~Wagner, ``Secure routing in wireless sensor networks: Attacks
   and countermeasures,'' in \emph{Proc. 1st IEEE Int. Workshop on Sensor
-  Network Protocols and Applications (SNPA)}, 2003.
+  Network Protocols and Applications (SNPA)}, 2003, pp. 113--127.
 
 \bibitem{netpolice}
 Y.~Zhang, Z.~M. Mao, and M.~Zhang, ``Detecting traffic differentiation in
@@ -135,11 +146,13 @@ Y.~Zhang, Z.~M. Mao, and M.~Zhang, ``Detecting traffic differentiation in
 
 \bibitem{chiu2020}
 C.-C. Chiu and T.~He, ``Stealthy {DGoS} attack: {DeGrading} of service under
-  the watch of network tomography,'' in \emph{Proc. IEEE INFOCOM}, 2020.
+  the watch of network tomography,'' in \emph{Proc. IEEE INFOCOM}, 2020, pp.
+  367--376.
 
 \bibitem{chiu2021}
 ------, ``Stealthy {DGoS} attack against network tomography: The role of active
-  measurements,'' \emph{IEEE Trans. Netw. Sci. Eng.}, 2021.
+  measurements,'' \emph{IEEE Trans. Netw. Sci. Eng.}, vol.~8, pp. 1745--1758,
+  2021.
 
 \bibitem{olsr}
 N.~Schweitzer, K.~Danilchenko, and A.~Stulman, ``Passive reconnaissance of
@@ -204,6 +217,16 @@ C.~Wu and T.~Song, ``{MixTom}: Observability-guided non-intrusive
 \bibitem{acting}
 X.~Wang, ``Strategically acting on information,'' arXiv:2412.10564, 2024.
 
+\bibitem{lojack}
+I.~Ayres and S.~D. Levitt, ``Measuring positive externalities from unobservable
+  victim precaution: An empirical analysis of {Lojack},'' \emph{The Quarterly
+  Journal of Economics}, vol. 113, no.~1, pp. 43--77, 1998.
+
+\bibitem{lojackmx}
+M.~Gonzalez-Navarro, ``Deterrence and geographical externalities in auto
+  theft,'' \emph{American Economic Journal: Applied Economics}, vol.~5, no.~4,
+  pp. 92--110, 2013.
+
 \bibitem{fbr}
 D.~Zhu, M.~Gritter, and D.~R. Cheriton, ``Feedback based routing,'' \emph{ACM
   SIGCOMM Comput. Commun. Rev.}, vol.~33, no.~1, 2003.
@@ -216,7 +239,7 @@ D.~Andersen, H.~Balakrishnan, F.~Kaashoek, and R.~Morris, ``Resilient overlay
 \bibitem{talebi}
 M.~S. Talebi, Z.~Zou, R.~Combes, A.~Proutiere, and M.~Johansson, ``Stochastic
   online shortest path routing: The value of feedback,'' \emph{IEEE Trans.
-  Autom. Control}, 2018.
+  Autom. Control}, vol.~63, pp. 915--930, 2018.
 
 \bibitem{zhumodiano}
 R.~Zhu and E.~Modiano, ``Learning to route efficiently with end-to-end
@@ -224,7 +247,7 @@ R.~Zhu and E.~Modiano, ``Learning to route efficiently with end-to-end
 
 \bibitem{marti}
 S.~Marti, T.~J. Giuli, K.~Lai, and M.~Baker, ``Mitigating routing misbehavior
-  in mobile ad hoc networks,'' in \emph{Proc. ACM MobiCom}, 2000.
+  in mobile ad hoc networks,'' in \emph{Proc. ACM MobiCom}, 2000, pp. 255--265.
 
 \bibitem{taps}
 A.~Johnson, R.~Jansen, A.~D. Jaggard, J.~Feigenbaum, and P.~Syverson,
@@ -234,25 +257,25 @@ A.~Johnson, R.~Jansen, A.~D. Jaggard, J.~Feigenbaum, and P.~Syverson,
 \bibitem{scherrer2021}
 S.~Scherrer, M.~Legner, A.~Perrig, and S.~Schmid, ``An axiomatic perspective on
   the performance effects of end-host path selection,'' \emph{Performance
-  Evaluation}, 2021.
+  Evaluation}, vol. 151, p. 102233, 2021.
 
 \bibitem{scherrer2020}
 ------, ``Incentivizing stable path selection in future {Internet}
-  architectures,'' \emph{Performance Evaluation}, 2020.
+  architectures,'' \emph{Performance Evaluation}, vol. 144, p. 102137, 2020.
 
 \bibitem{chan}
 H.~Chan, D.~Dash, A.~Perrig, and H.~Zhang, ``Modeling adoptability of secure
-  {BGP} protocols,'' in \emph{Proc. ACM SIGMETRICS}, 2006.
+  {BGP} protocols,'' in \emph{Proc. ACM SIGMETRICS}, 2006, pp. 389--390.
 
 \bibitem{gill}
 P.~Gill, M.~Schapira, and S.~Goldberg, ``Let the market drive deployment: A
   strategy for transitioning to {BGP} security,'' in \emph{Proc. ACM SIGCOMM},
-  2011.
+  2011, pp. 14--25.
 
 \bibitem{lychev}
 R.~Lychev, S.~Goldberg, and M.~Schapira, ``{BGP} security in partial
   deployment: Is the juice worth the squeeze?'' in \emph{Proc. ACM SIGCOMM},
-  2013.
+  2013, pp. 171--182.
 
 \bibitem{bgpisec}
 C.~Morris, A.~Herzberg, B.~Wang, and S.~Secondo, ``{BGP-iSec}: Improved
@@ -298,7 +321,7 @@ A.~J{\o}sang and R.~Ismail, ``The beta reputation system,'' in \emph{Proc. 15th
 \bibitem{peertrust}
 L.~Xiong and L.~Liu, ``{PeerTrust}: Supporting reputation-based trust for
   peer-to-peer electronic communities,'' \emph{IEEE Trans. Knowl. Data Eng.},
-  vol.~16, no.~7, 2004.
+  vol.~16, no.~7, pp. 843--857, 2004.
 
 \bibitem{buchegger}
 S.~Buchegger and J.-Y. {Le Boudec}, ``A robust reputation system for {P2P} and
@@ -310,12 +333,18 @@ M.~Srivatsa, L.~Xiong, and L.~Liu, ``{TrustGuard}: Countering vulnerabilities
   WWW}, 2005.
 
 \bibitem{sybil}
-J.~R. Douceur, ``The {Sybil} attack,'' in \emph{Proc. IPTPS}, ser. LNCS, 2002.
+J.~R. Douceur, ``The {Sybil} attack,'' in \emph{Proc. IPTPS}, ser. LNCS, 2002,
+  pp. 251--260.
 
 \bibitem{ascred}
-J.~Chang, K.~K. Venkatasubramanian, A.~G. West, S.~Kannan, I.~Lee, and B.~T.
-  Loo, ``{AS-CRED}: Reputation service for trustworthy inter-domain routing,''
-  2010, technical report.
+J.~Chang, K.~K. Venkatasubramanian, A.~G. West, S.~Kannan, I.~Lee, B.~T. Loo,
+  and O.~Sokolsky, ``{AS-CRED}: Reputation service for trustworthy inter-domain
+  routing,'' 2010, technical report.
+
+\bibitem{aswatch}
+M.~Konte, R.~Perdisci, and N.~Feamster, ``{ASwatch}: An {AS} reputation system
+  to expose bulletproof hosting {ASes},'' in \emph{ACM SIGCOMM}, 2015, pp.
+  625--638.
 
 \bibitem{quickest}
 S.~Li and X.~Wang, ``Quickest attack detection in multi-agent reputation
@@ -346,10 +375,35 @@ W.~Hoeffding, ``Probability inequalities for sums of bounded random
   variables,'' \emph{Journal of the American Statistical Association}, vol.~58,
   no. 301, pp. 13--30, 1963.
 
+\bibitem{warner}
+S.~L. Warner, ``Randomized response: A survey technique for eliminating evasive
+  answer bias,'' \emph{Journal of the American Statistical Association},
+  vol.~60, no. 309, pp. 63--69, 1965.
+
+\bibitem{trimmed}
+D.~Yin, Y.~Chen, K.~Ramchandran, and P.~Bartlett, ``{Byzantine}-robust
+  distributed learning: Towards optimal statistical rates,'' in
+  \emph{International Conference on Machine Learning (ICML)}, 2018, pp.
+  5650--5659.
+
 \bibitem{idint}
 L.-C. Schulz and D.~Hausheer, ``{ID-INT}: Secure inter-domain in-band
   telemetry,'' in \emph{International Conference on Network and Service
   Management (CNSM)}, 2024, pp. 1--9.
+
+\bibitem{algorand}
+Y.~Gilad, R.~Hemo, S.~Micali, G.~Vlachos, and N.~Zeldovich, ``Algorand: Scaling
+  {Byzantine} agreements for cryptocurrencies,'' in \emph{ACM Symposium on
+  Operating Systems Principles (SOSP)}, 2017, pp. 51--68.
+
+\bibitem{vrf}
+S.~Goldberg, L.~Reyzin, D.~Papadopoulos, and J.~V{\v{c}}el{\'a}k, ``Verifiable
+  random functions ({VRFs}),'' IRTF, RFC 9381, 2023.
+
+\bibitem{ringvrf}
+J.~Burdges, O.~Ciobotaru, H.~{K{\i}l{\i}n{\c{c}} Alper}, A.~Stewart, and
+  S.~Vasilyev, ``Ring verifiable random functions and zero-knowledge
+  continuations,'' Cryptology ePrint Archive, Paper 2023/002, 2023.
 
 \bibitem{star}
 A.~Davidson, P.~Snyder, E.~B. Quirk, J.~Genereux, B.~Livshits, and H.~Haddadi,

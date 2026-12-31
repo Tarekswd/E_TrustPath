@@ -170,6 +170,9 @@ the silent adopters must be known before the pooled share falls below tau (perfe
 ## Corollary 13 (Sybils and infiltrators)
 Let the silent set be drawn at random from n sources of which the attackers control c. On average they obtain k c/n of its places. If members do not learn who else is a member, an infiltrator reveals
 only itself, so Corollary 12 applies with E = the infiltrators. What must be limited is c/n: draw among certified ASes, one place per AS, and not among addresses or accounts, which cost nothing.
+The average k c/n needs a draw that others can verify (added 2026-12-31). If each AS tosses a private coin and merely claims the result, every infiltrator claims to have won. With a share rho = k/n of the honest ASes drawn, infiltrators
+are then a share c / (c + rho (n - c)) of the claimed members, not c/n: for c/n = 0.1 and rho = 0.25 this is 0.31. Remedy: one certified key per AS, registered before a public random seed is drawn; an AS is a member iff VRF(key, seed) is below a threshold.
+Only the owner can evaluate it and everybody can check a proof. The size |S| is binomial; given |S| = k it is a uniform k-subset of the sources, so Theorem 7 holds conditionally. The proof goes to the collector only.
 Infiltrators can also report false failures. If every report must cite receipts, a lie is refuted whenever a receipting AS behind the accused one received the packet. What remains are lies about packets with no later
 receipt. A quorum of q distinct reporters blocks groups of fewer than q infiltrators completely.
 

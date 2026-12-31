@@ -28,3 +28,7 @@ The paper recommends to confirm an accusation by a second group. This was not te
 - H-L5: at 30 % liars, trim gives fewer false convictions than pooled. H-L6: trim costs true convictions without liars.
 - H-L7: confirm does **not** reduce false convictions much at 30 % liars: we predict a reduction of less than half, because the same lie is told in both groups.
 - H-L8 (two-sided): others' delivery at 30 % liars, trim minus pooled.
+
+### Amendment, 2026-12-31, after the results of Y, Z and L2 were seen
+**Post hoc, not a registered test.** Grid L2 has no arm without a defence, and both new rules leave low delivery. Grid **L2N** adds it: `none` x m in {5, 10} %, the same seeds 301-330; 60 runs. Compared with the
+others' delivery under each rule at 0 and 30 % liars without receipts, Holm within these 12 comparisons.

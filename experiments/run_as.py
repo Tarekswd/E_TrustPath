@@ -397,7 +397,7 @@ def grid(name, seeds):
                         for receipts in ("free", "none"):
                             yield ASConfig(**{**COMMON_R, **SYSTEMS["silent"], **INFER3, **RECEIPTS[receipts]}, seed=s + 270, mal_frac=m,
                                            liar_frac=liars, median=median)
-        elif name in ("Y", "Z", "L2"):
+        elif name in ("Y", "Z", "L2", "L2N"):
             # exactly as pre-registered in docs/PREREG_REMAINING.md, on new seeds 301-330
             q = dict(COMMON_R, seed=s + 300, mal_frac=0.05, **INFER3)
             if name == "Y":
@@ -409,6 +409,9 @@ def grid(name, seeds):
                 for more in ({}, dict(n_sources=600, flows_per_epoch=3600), dict(epochs=120)):
                     for d in ("none", "silent"):
                         yield ASConfig(**{**q, **SYSTEMS[d], "n_transit": 10**6, "n_stubs": 10**6, "mal_count": 14, **more})
+            elif name == "L2N":  # added after the results: no defence, for comparison with L2
+                for m in (0.05, 0.1):
+                    yield ASConfig(**{**q, **SYSTEMS["none"], "mal_frac": m})
             else:
                 for m in (0.05, 0.1):
                     for liars in (0.0, 0.1, 0.3):

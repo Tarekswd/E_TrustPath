@@ -66,6 +66,10 @@ def main(root="results"):
                   (f"H-L7 m={m}: false convictions at 30 % liars, confirm - pooled", x(m, 0.3, "confirm", F), x(m, 0.3, "pooled", F)),
                   (f"H-L8 m={m}: others' delivery at 30 % liars, trim - pooled", x(m, 0.3, "trim", D), x(m, 0.3, "pooled", D))]
     family("Grid L2: rules against liars (no receipts)", comps, lines)
+    none = load(root / "as-L2N-30seeds/raw.csv")
+    comps = [(f"m={m}: others' delivery, {r} at {b:.0%} liars - none", x(m, b, r, D), by_seed(none, dict(mal_frac=str(m)), D))
+             for m in (0.05, 0.1) for r in RULES for b in (0.0, 0.3)]
+    family("Post hoc (grid L2N, added after the results): is any gain over no defence left? (no receipts)", comps, lines)
     for m in (0.05, 0.1):
         table(lines, f"liars, m = {m}", rows, [(f"liars {b}, {r}, receipts {k}", dict(c, mal_frac=str(m), liar_frac=str(b), receipt_frac=g))
                                               for k, g in RECEIPTS.items() for b in (0.0, 0.1, 0.3) for r, c in RULES.items()],

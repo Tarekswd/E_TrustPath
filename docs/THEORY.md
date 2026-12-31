@@ -191,3 +191,23 @@ Setting of Theorem 7, k silent adopters among n sources. The attackers harm only
 belongs to victims; its expectation is v / n. QED
 With q = 0.8 and tau = 0.2, pooling misses attacks on fewer than a quarter of the sources, even if silent adopters are among the victims; at tau 0.08, a tenth. Judging each reporter alone removes (ii) but not (i), needs enough packets per reporter,
 and lets one liar convict. The same holds if the attackers choose destinations instead of sources: if packets to a share f of the ASes are dropped and the silent sources' packets to all destinations cross x equally often, the pooled share has expectation q f. This is a limit of any defence that measures averages: the fewer the victims, the less the evidence and the less the total harm, but not the harm to the victims.
+
+## Theorem 15 (conviction with a guarantee)
+Let x be honest. For each reporter r and each of its packets that x forwarded (success) or that is lost with x among the suspects (failure), r's wealth is multiplied by (1-q)/(1-q0) or q/q0, q > q0; let it be averaged over a fixed set of q. Let R(w) be the
+product over the reporters of 1 - w + w * wealth, W the average of R(w) over a fixed set of w. For convicted ASes C and an AS y, leave out the failures with a suspect in C or y, and leave out the L richest reporters. Convict x if W >= N / alpha for every
+choice of y (and for none), N the number of judged ASes. Assume (a) given the past, a packet that enters a stretch without attackers is lost there with probability at most q0; (b) at most L reporters lie; (c) at most one attacker that is not convicted yet is
+ever a suspect together with x. Then the probability that any honest AS is ever convicted is at most alpha, whatever paths the reporters choose, whomever the attackers spare, and however often the evidence is judged.
+
+*Proof.* Let M be W computed from the honest reporters' packets, without failures that have an attacker among the suspects. For one packet, the expected factor given the past is 1 + (q - q0) (P(failure)/q0 - P(success)/(1 - q0)) <= 1 by (a). Path choices and sparing are
+part of the past or cancel failures, which lowers the factor. A mixture 1 - w + w * wealth keeps this property, and so do products over reporters, since a packet belongs to one reporter, and averages. So M is a nonnegative supermartingale with M_0 = 1, and P(sup M >= N/alpha) <= alpha/N by Ville.
+If x is convicted, take y = the attacker of (c): no failure that is left has an attacker as suspect. Leaving out the L richest reporters leaves at most the wealth of any set that lacks at most L reporters, among them the honest ones, unless one of the L has wealth
+at most 1; then all remaining ones have, too, and W <= 1. Hence M >= N/alpha at that time. A union over the honest ASes ends the proof. QED
+
+A reporter whom the attackers spare forever costs a factor 1 - w at most, so spared packets cannot dilute the evidence without limit as in Proposition 14 and the dilution law. Known tools: betting and Ville's inequality; mixtures over the unknown share of affected streams (Xie and Siegmund);
+leaving out the largest statistics against corrupted sensors (Fellouris, Bayraktar, Lai) and in partial conjunction tests (Benjamini and Heller). New is their use here: suspicion shared between ASes, reporters who choose paths, and attackers who choose reporters.
+
+## Proposition 16 (what no rule can do against liars)
+Suppose a rule convicts an honest AS with probability at most alpha whenever at most L reporters lie. If only L or fewer reporters hold a failure with x among the suspects, the rule convicts x with probability at most alpha, even if x is an attacker.
+
+*Proof.* Compare the world in which x drops these packets with one in which x is honest, forwards them, and the same L reporters claim the same failures; receipts that would refute them are absent in both. The evidence has the same distribution, and in the second world the probability is at most alpha. QED
+This needs that lies cannot be refuted. Hence there are two ways out: more reporters per attacker, or evidence that refutes lies.

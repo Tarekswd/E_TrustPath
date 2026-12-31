@@ -424,6 +424,26 @@ def grid(name, seeds):
                         for rule in ({}, dict(trim=0.3), dict(confirm=True)):
                             for receipts in ("free", "none"):
                                 yield ASConfig(**{**q, **SYSTEMS["silent"], **RECEIPTS[receipts], "mal_frac": m, "liar_frac": liars, **rule})
+        elif name == "W":
+            # exactly as pre-registered in docs/PREREG_CERTIFY.md, on new seeds 421-450
+            cert, lies = dict(SYSTEMS["silent"], certify=0.05), dict(liar_frac=0.3)
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 420, mal_frac=m, **INFER3)
+                rules = (SYSTEMS["silent"], RULES_P["slow"], cert)
+                for c in ({}, dict(drop=0.2), dict(drop=0.3), dict(victims=15), dict(victim_dests=0.25), dict(congest=0.05), dict(drop=0.0, congest=0.05), dict(receipt_frac=0.0),
+                          *(dict(lies, vouched=v) for v in (0.0, 0.5, 0.9, 1.0))):
+                    for rule in rules:
+                        yield ASConfig(**{**q, **rule, **c})
+                for c in ({}, dict(drop=0.3)):
+                    yield ASConfig(**{**q, **SYSTEMS["none"], **c})
+                for c in (dict(receipt_frac=0.0, vouched=1.0), dict(receipt_frac=0.25), dict(receipt_frac=1.0)):
+                    yield ASConfig(**{**q, **SYSTEMS["silent"], **lies, **c})
+                for n in (1, 3, 8):
+                    yield ASConfig(**{**q, **cert, "certify_liars": n})
+                for n in (1, 3, 8, 22):  # a bound that is never reached: evidence only
+                    yield ASConfig(**{**q, **cert, "certify": 1e-300, "certify_liars": n})
+                for n in (3, 8):
+                    yield ASConfig(**{**q, **cert, "certify": 1e-300, "certify_liars": n, "n_sources": 600, "flows_per_epoch": 3600})
         elif name in ("P1", "P2", "P3", "P4", "P5"):
             # exactly as pre-registered in docs/PREREG_ADAPTIVE.md, on new seeds 331-360
             for m in (0.05, 0.1):

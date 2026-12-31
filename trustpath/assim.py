@@ -33,6 +33,7 @@ import numpy as np
 
 from . import astopo
 from .agreement import AgreementTrust
+from .certify import Ledger
 from .sleuth import Sleuth
 from .trust import TrustTable
 
@@ -148,6 +149,11 @@ class ASConfig:
     retaliate: bool = True  # with avoid: a convicted attacker drops from everybody; False: it goes on as before
     victim_dests: float = 0.0  # > 0: attackers drop only packets to this random share of the ASes
     skew: float = 0.0  # > 0: the sources send at rates that follow a Zipf law with this exponent, in random order
+    # docs/PREREG_CERTIFY.md. Off by default.
+    certify: float = 0.0  # > 0: the only conviction rule is certify.Ledger, with this bound on false convictions per run
+    certify_liars: int = 0  # ... which holds with up to this many lying reporters
+    certify_loss: float = 0.05  # ... if an honest stretch between receipts loses at most this share
+    vouched: float = 0.0  # share of the destinations of each liar that publish which packets arrived; the others are in league with it
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
 
@@ -378,6 +384,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         raise ValueError("replies needs evidence of sources and excludes delay, scapegoats and attackers sleuth and budget")
     if not (0.0 <= cfg.avoid <= 1.0 and 0.0 <= cfg.victim_dests <= 1.0) or cfg.skew < 0:
         raise ValueError("avoid and victim_dests in [0, 1], skew >= 0")
+    if cfg.certify and (cfg.convict_tau <= 0 or cfg.policy == "agreement" or cfg.evidence != "sources" or cfg.convict_term or cfg.explain):
+        raise ValueError("certify judges the evidence of sources: it needs convict_tau > 0 and excludes the agreement policy, convict_term and explain")
+    if not 0.0 <= cfg.vouched <= 1.0:
+        raise ValueError("vouched in [0, 1]")
     if cfg.avoid and (cfg.convict_term or cfg.enforce < 1.0 or cfg.attacker == "sleuth"):
         raise ValueError("avoid is a consequence of its own: no convict_term, no enforce, not with attacker sleuth")
     if cfg.snapshot:
@@ -474,14 +484,24 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         # (or the receipting destination) actually received the packet; an exposed report is discarded.
         lies[0] += 1
         reached = len(path) - 1 if ok else drop_idx
-        if any(path[j] in receipting for j in range(t + 1, reached + 1)):
+        honest_end = ok and cfg.vouched and random.Random(cfg.seed * 7919 + 21 + src * 1000003 + path[-1]).random() < cfg.vouched
+        if honest_end or any(path[j] in receipting for j in range(t + 1, reached + 1)):
             lies[1] += 1
             return ()
         return list(path[1:t]), [path[t]]
 
+    ledger = Ledger(cfg.certify_loss, cfg.certify, cfg.certify_liars, len(transit)) if cfg.certify else None
+
+    def testify(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
+        lie = lied(src, path, ok, drop_idx)
+        if lie != ():
+            ledger.record(src, *(lie or ((path[1:-1], ()) if ok else split(path, drop_idx))))
+
     def record(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
         if not sampled[0]:
             return
+        if ledger:
+            testify(src, path, ok, drop_idx)
         inter = list(path[1:-1])
         if agree is not None:
             agree.record_own(src_id[src], [idx[a] for a in inter], ok)
@@ -616,6 +636,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     def record_hidden(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
         if not sampled[0]:
             return
+        if ledger:
+            testify(src, path, ok, drop_idx)
         # N1: evidence apart from real traffic, so the attacker's good treatment of known adopters cannot dilute it
         lie = lied(src, path, ok, drop_idx)
         if lie == ():
@@ -975,6 +997,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 for a in transit if cfg.evidence != "tunnel" else ():
                     if a in convicted or any(a == p[1] for p in pending):
                         continue
+                    if ledger:
+                        if ledger.guilty(a, convicted):
+                            found.append((ledger.wealth(a, frozenset(convicted)), a))
+                        continue
                     al = sum(t.alpha[a] - 1.0 for t in tbs if a in t.alpha)
                     be = sum(t.beta[a] - 1.0 for t in tbs if a in t.beta)
                     guilty = (al + be >= cfg.convict_min_obs and be / (al + be) >= cfg.convict_tau
@@ -1108,6 +1134,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         "drop_others": role(3, 2, "other"),
         "mean_suspects": suspects[0] / suspects[1] if suspects[1] else float("nan"),
         "convictable": convictable,
+        "beyond_liars": sum(len(ledger.bad.get(a, ())) > cfg.certify_liars for a in malicious) if ledger else 0,
         "unreachable": unreachable,
         "loc_auc": auc,
         "loc_auc_mle": auc_mle,

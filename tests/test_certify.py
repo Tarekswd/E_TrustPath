@@ -1,0 +1,57 @@
+import random
+
+import pytest
+
+from trustpath.certify import Ledger
+
+
+def test_honest_as_is_almost_never_convicted_however_often_one_looks():
+    rng, hits = random.Random(1), 0
+    for _ in range(300):
+        book = Ledger(0.05, 0.05, 0, 1)
+        for i in range(200):
+            lost = rng.random() < 0.05
+            book.record(i % 5, [] if lost else [1], [1] if lost else [])
+            if book.guilty(1, set()):
+                hits += 1
+                break
+    assert hits <= 25  # 15 expected at most
+
+
+def _feed(book, reporters, n=20):
+    for r in reporters:
+        for _ in range(n):
+            book.record(r, [], [1, 2])
+
+
+def test_dropper_is_convicted_even_if_it_spares_most_reporters():
+    book = Ledger(0.05, 0.05, 0, 300)
+    for r in range(40):
+        for _ in range(20):
+            book.record(r, [] if r < 4 else [1], [1] if r < 4 else [])
+    assert book.guilty(1, set())
+
+
+def test_a_co_suspect_that_explains_everything_prevents_conviction():
+    book = Ledger(0.05, 0.05, 0, 300)
+    _feed(book, range(5))
+    assert not book.guilty(1, set()) and not book.guilty(1, {2})
+    for _ in range(20):
+        book.record(9, [], [1])
+    assert book.guilty(1, set()) and not book.guilty(2, {1})
+
+
+def test_up_to_that_many_liars_achieve_nothing():
+    book = Ledger(0.05, 0.05, 3, 300)
+    for r in range(3):
+        for _ in range(500):
+            book.record(r, [], [1])
+    assert not book.guilty(1, set())
+    for _ in range(100):
+        book.record(3, [], [1])
+    assert book.guilty(1, set())
+
+
+def test_ledger_rejects_bad_bounds():
+    with pytest.raises(ValueError):
+        Ledger(0.2, 0.05, 0, 10)

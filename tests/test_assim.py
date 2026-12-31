@@ -578,3 +578,14 @@ def test_attackers_can_pick_destinations():
 def test_skewed_sources_send_most_of_the_traffic():
     even, skewed = (run(ASConfig(**REAL, skew=x), TINY) for x in (0.0, 1.0))
     assert even["delivery_all"] != skewed["delivery_all"] and skewed["flows"] > 0
+
+
+def test_certified_rule_convicts_attackers_and_confirming_destinations_expose_lies():
+    # docs/PREREG_CERTIFY.md
+    caught = run(ASConfig(**{**REAL, "attacker": "always"}, silent=1.0, certify=0.05), TINY)
+    assert caught["convicted_true"] > 0 and caught["convicted_false"] == 0
+    base = {**REAL, "receipt_frac": 0.0, "drop": 0.0, "n_sources": 6, "adopt_frac": 1.0, "flows_per_epoch": 120, "liar_frac": 0.17, "liar_targets": 1, "convict_tau": 0.1}
+    fooled, checked = (run(ASConfig(**base, silent=1.0, vouched=v), TINY) for v in (0.0, 1.0))
+    assert fooled["framed_convicted"] == 1 and checked["framed_convicted"] == 0
+    with pytest.raises(ValueError):
+        run(ASConfig(**REAL, certify=0.05, convict_term=3), TINY)

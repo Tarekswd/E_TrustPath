@@ -459,3 +459,12 @@ def test_network_attacker_uses_its_net_and_tunnels_are_recognised():
 def test_weighted_placement_prefers_large_ases_but_varies():
     outs = [run(ASConfig(**{**REAL, "mal_placement": "weighted", "mal_frac": 0.34, "seed": s}), TINY) for s in range(1, 9)]
     assert len({o["crossing_malicious"] for o in outs}) > 1 and {o["n_malicious"] for o in outs} == {1}
+
+
+def test_median_rule_resists_a_minority_of_liars():
+    # docs/PREREG_INFILTRATORS.md: without receipts nothing refutes a lie
+    base = {**REAL, "receipt_frac": 0.0, "drop": 0.0, "n_sources": 6, "adopt_frac": 1.0, "flows_per_epoch": 120, "liar_frac": 0.17, "liar_targets": 1, "convict_tau": 0.1}
+    fooled, robust = (run(ASConfig(**base, silent=1.0, median=x), TINY) for x in (False, True))
+    assert fooled["lies_reported"] > 0 and fooled["framed_convicted"] == 1 and robust["framed_convicted"] == 0
+    caught = run(ASConfig(**{**REAL, "attacker": "always"}, silent=1.0, median=True), TINY)
+    assert caught["convicted_true"] > 0

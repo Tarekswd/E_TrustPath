@@ -21,6 +21,7 @@ grid:
   K   what gives a watcher away, seeds 211-240 (docs/PREREG_LEAKS.md)
   V, CW, CT, R, AL, M, FULL3  visible receipts, published systems, robustness, low adoption, trained attackers, whole graph, seeds 241-270
       (docs/PREREG_REALISM.md); RS-<date>  the snapshot rows of grid R on an earlier CAIDA file in data/
+  L   infiltrators among the adopters, seeds 271-300 (docs/PREREG_INFILTRATORS.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -388,6 +389,14 @@ def grid(name, seeds):
             else:
                 for d in ("none", "requested 5 %", "silent", "probes", "silent + transit"):
                     yield ASConfig(**{**q, **SYSTEMS[d], **INFER3, "n_transit": 10**6, "n_stubs": 10**6, "mal_count": 14})
+        elif name == "L":
+            # exactly as pre-registered in docs/PREREG_INFILTRATORS.md, on new seeds 271-300
+            for m in (0.05, 0.1):
+                for liars in (0.0, 0.1, 0.3):
+                    for median in (False, True):
+                        for receipts in ("free", "none"):
+                            yield ASConfig(**{**COMMON_R, **SYSTEMS["silent"], **INFER3, **RECEIPTS[receipts]}, seed=s + 270, mal_frac=m,
+                                           liar_frac=liars, median=median)
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

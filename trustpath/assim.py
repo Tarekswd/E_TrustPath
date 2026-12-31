@@ -127,6 +127,7 @@ class ASConfig:
     convict_term: int = 0  # > 0: a convicted attacker resumes after this many epochs, and the evidence on it is erased
     enforce: float = 1.0  # probability that a conviction has an effect
     exposed: float = 0.0  # share of the silent adopters that the attackers know
+    median: bool = False  # docs/PREREG_INFILTRATORS.md: a conviction also needs half of the reporters to see a failure share >= tau themselves
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
 
@@ -309,6 +310,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     if cfg.attacker == "sleuth" and (cfg.natural or cfg.react or cfg.receipt_mode != "free" or cfg.evidence != "sources"
                                      or cfg.coward or cfg.convict_term or cfg.enforce < 1.0 or cfg.exposed):
         raise ValueError("sleuth assumes the model of docs/PREREG_LEAKS.md")
+    if cfg.median and (cfg.policy != "local" or not cfg.probe_judge or cfg.evidence != "sources"):
+        raise ValueError("median compares reporters: local policy, probe_judge and evidence of sources only")
     if cfg.snapshot:
         data = Path(data).with_name(f"{cfg.snapshot}.as-rel2.txt.bz2")
     if cfg.attacker == "learned" and weights is None:
@@ -377,6 +380,20 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         withheld = cfg.withhold and by_attacker[0] and path[drop_idx] in receipting
         return blame(path, drop_idx, receipting, withheld, cfg.blame_silent)
 
+    def lied(src: int, path: tuple[int, ...], ok: bool, drop_idx: int):
+        """None: src reports honestly. (): a lie that receipts exposed. Else the false (forwarded, suspects)."""
+        t = next((i for i in range(1, len(path) - 1) if path[i] in framed), None) if src in liars else None
+        if t is None:
+            return None
+        # H-B2: report a drop at the framed AS. Unforgeable receipts expose the lie if a receipting AS after it
+        # (or the receipting destination) actually received the packet; an exposed report is discarded.
+        lies[0] += 1
+        reached = len(path) - 1 if ok else drop_idx
+        if any(path[j] in receipting for j in range(t + 1, reached + 1)):
+            lies[1] += 1
+            return ()
+        return list(path[1:t]), [path[t]]
+
     def record(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
         if not sampled[0]:
             return
@@ -386,18 +403,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             agree.record_report(src_id[src], [idx[a] for a in inter], ok)
             return
         tb = pooled if cfg.policy == "shared" else tables.setdefault(src, TrustTable("e2e"))
-        if src in liars:
-            t = next((i for i in range(1, len(path) - 1) if path[i] in framed), None)
-            if t is not None:
-                # H-B2: report a drop at the framed AS. Unforgeable receipts expose the lie if a receipting AS after it
-                # (or the receipting destination) actually received the packet; an exposed report is discarded.
-                lies[0] += 1
-                reached = len(path) - 1 if ok else drop_idx
-                if any(path[j] in receipting for j in range(t + 1, reached + 1)):
-                    lies[1] += 1
-                else:
-                    tb.record_split(list(path[1:t]), [path[t]])
-                return
+        lie = lied(src, path, ok, drop_idx)
+        if lie is not None:
+            if lie:
+                tb.record_split(*lie)
+            return
         if ok:
             tb.record(inter, True, None)
         else:
@@ -432,6 +442,14 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     private_rng = random.Random(cfg.seed * 7919 + 14)  # used only with private > 0
     left_shortest: set[int] = set()  # attacker "sleuth": sources seen off the shortest candidate
     reporters: dict[int, set[int]] = {}  # judged-apart evidence: AS -> adopters that hold a failure at it
+    own: dict[int, TrustTable] = {}  # median: each reporter's own judged-apart evidence
+
+    def half_agree(a: int, tbs) -> bool:
+        """At least half of the reporters with evidence on a see a failure share of at least tau themselves."""
+        seen = [(t.alpha.get(a, 1.0) - 1.0, t.beta.get(a, 1.0) - 1.0) for t in tbs]
+        votes = [b / (g + b) >= cfg.convict_tau for g, b in seen if g + b > 0]
+        return 2 * sum(votes) >= len(votes) > 0
+
     pending: list[tuple[int, int, int]] = []  # convictions not yet enforced: epoch, AS, judgement
     convicted_at: dict[int, int] = {}  # AS -> index of the judgement that convicted it, once enforced
     judgements = 0
@@ -484,8 +502,13 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         if not sampled[0]:
             return
         # N1: evidence apart from real traffic, so the attacker's good treatment of known adopters cannot dilute it
-        good, blamed = (list(path[1:-1]), []) if ok else split(path, drop_idx)
+        lie = lied(src, path, ok, drop_idx)
+        if lie == ():
+            return
+        good, blamed = lie or ((list(path[1:-1]), []) if ok else split(path, drop_idx))
         probe_table.record_split(good, blamed)
+        if cfg.median:
+            own.setdefault(src, TrustTable("e2e")).record_split(good, blamed)
         for a in blamed:
             reporters.setdefault(a, set()).add(src)
         if cfg.cusum_h > 0:
@@ -749,10 +772,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 al = sum(t.alpha[a] - 1.0 for t in tbs if a in t.alpha)
                 be = sum(t.beta[a] - 1.0 for t in tbs if a in t.beta)
                 guilty = (al + be >= cfg.convict_min_obs and be / (al + be) >= cfg.convict_tau
+                          and (not cfg.median or half_agree(a, tbs))
                           and (not cfg.quorum or sum(t.beta.get(a, 1.0) > 1.0 for t in tbs) >= cfg.quorum))
                 if not guilty and cfg.probe_judge:
                     pa, pb = probe_table.alpha.get(a, 1.0) - 1.0, probe_table.beta.get(a, 1.0) - 1.0
-                    guilty = (pa + pb >= cfg.convict_min_obs and len(reporters.get(a, ())) >= cfg.quorum and (
+                    guilty = (pa + pb >= cfg.convict_min_obs and len(reporters.get(a, ())) >= cfg.quorum and (not cfg.median or half_agree(a, own.values())) and (
                         cusum.get(a, 0.0) >= cfg.cusum_h if cfg.cusum_h > 0 else pb / (pa + pb) >= cfg.convict_tau))
                 if guilty:
                     pending.append((epoch + cfg.convict_delay, a, judgements))
@@ -773,7 +797,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             del release[a]
             convicted.discard(a)
             ignored.discard(a)
-            for tb in (probe_table, pooled, *tables.values()):
+            for tb in (probe_table, pooled, *tables.values(), *own.values()):
                 tb.alpha.pop(a, None)
                 tb.beta.pop(a, None)
             cusum.pop(a, None)

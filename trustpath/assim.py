@@ -140,7 +140,7 @@ def _full_graph(path: str) -> astopo.ASGraph:
     return astopo.load(path)
 
 
-@lru_cache(maxsize=8)
+@lru_cache(maxsize=1)  # grids go seed by seed; eight full graphs per worker exhausted 8 GB
 def _topology(path: str, n_transit: int, n_stubs: int, seed: int, k: int):
     g = astopo.subsample(_full_graph(path), n_transit, n_stubs, seed)
     return g, astopo.PathFinder(g, k)

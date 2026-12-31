@@ -152,3 +152,27 @@ e^-eps <= P_A(p) / P_N(p) <= e^eps, and after F flows the ratio of the two laws 
 Ratios multiply over flows. QED
 With K = 8 and b = 0.2 the second condition is r <= (e^eps - 1) / 39: eps = 0.5, 1, 2 allow an adopter to act on 1.7, 4.4 and 16 % of its flows. An
 adopter that must stay deniable can therefore hardly act at all: private choice is close to silence. This is ordinary randomised response; only the use is specific.
+
+# Part 4: the limits of the model (docs/PREREG_REALISM.md; written before its results were read)
+
+## Corollary 11 (delay, modification, any other per-packet harm)
+Theorem 7 uses only that the harm h_i of source i lies in [0, 1] and does not depend on S. Let h_i be the mean over its packets of any harm in [0, 1]: lost, altered, later than a deadline,
+or a weighted mix. The proof is unchanged, so silent adopters measure an unbiased sample of all of them. Locating the AS needs receipts that show the harm: a receipt that covers a hash of the packet turns an
+altered packet into a missing receipt for the right packet, and a receipt with a time turns delay into a late receipt. An AS can lie about its own time only within the times that its two receipting
+neighbours sign, so a delay is attributed to a segment between two honest clocks, as for loss. Clock error must be small against the deadline. An attacker that delays by less than the deadline does harm that is not counted.
+
+## Corollary 12 (some silent adopters are known)
+If the attackers know a subset E of S and nothing else about S, then given E the set S \ E is uniform among the subsets of size k - |E| of the other n - |E| sources, and Theorem 7 holds for them with n - |E| and k - |E|:
+P(mean harm of S \ E <= mean harm of the other sources - t) <= exp(-2 (k - |E|) t^2). Exposure costs evidence in proportion; it does not break the defence as long as the unexposed evidence is judged. Judged together with E,
+the known members look well treated and dilute the evidence as in Proposition 2 with a share |E|/k of spared flows: the pooled failure share falls from q to about (1 - |E|/k) q. This matters for tau: with q near 0.8 and tau = 0.2, more than 3/4 of
+the silent adopters must be known before the pooled share falls below tau (perfect attribution).
+
+## Corollary 13 (Sybils and infiltrators)
+Let the silent set be drawn at random from n sources of which the attackers control c. On average they obtain k c/n of its places. If members do not learn who else is a member, an infiltrator reveals
+only itself, so Corollary 12 applies with E = the infiltrators. What must be limited is c/n: draw among certified ASes, one place per AS, and not among addresses or accounts, which cost nothing.
+Infiltrators can also report false failures. If every report must cite receipts, a lie is refuted whenever a receipting AS behind the accused one received the packet. What remains are lies about packets with no later
+receipt. A quorum of q distinct reporters blocks groups of fewer than q infiltrators completely.
+
+## What is not solved
+Attacks below the thresholds (a drop share below tau, a delay below the deadline); an attacker that controls who draws the set or collects the reports; sources whose traffic differs from the others so much that
+"the same rule" does not hold; and who acts on a conviction, which is a question of contracts and law and not of the mechanism.

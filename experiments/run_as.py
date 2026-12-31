@@ -22,6 +22,8 @@ grid:
   V, CW, CT, R, AL, M, FULL3  visible receipts, published systems, robustness, low adoption, trained attackers, whole graph, seeds 241-270
       (docs/PREREG_REALISM.md); RS-<date>  the snapshot rows of grid R on an earlier CAIDA file in data/
   L   infiltrators among the adopters, seeds 271-300 (docs/PREREG_INFILTRATORS.md)
+  P1 .. P5  patient attackers and the slow rule, framing by attackers, few victims, volunteers, dropped replies, seeds 331-360
+      (docs/PREREG_ADAPTIVE.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -73,6 +75,10 @@ RECEIPTS = {"free": {}, "sample 0.5": dict(receipt_mode="sample", receipt_share=
 CHANGES = {"natural 0": dict(natural=0.0, react=0.0), "natural 0.5": dict(natural=0.5), "congestion": dict(congest=0.05),
            "links down": dict(link_down=0.02), "term 5": dict(convict_term=5), "enforce 0.5": dict(enforce=0.5),
            "exposed 0.25": dict(exposed=0.25), "exposed 0.5": dict(exposed=0.5), "top placement": dict(mal_placement="top")}
+# docs/PREREG_ADAPTIVE.md: the slow rule, chosen in a pilot on seeds 1-5; "off" = silent adopters whose evidence is not used
+SLOW = dict(persist=6, tau_slow=0.08, explain=True)
+RULES_P = {"none": SYSTEMS["none"], "now": SYSTEMS["silent"], "slow": dict(SYSTEMS["silent"], **SLOW)}
+OFF = dict(SYSTEMS["silent"], convict_tau=0.0)
 DEFENCES_M = {"none": {}, "probes": dict(probes=0.5), "silent": dict(silent=0.5)}
 
 
@@ -418,6 +424,42 @@ def grid(name, seeds):
                         for rule in ({}, dict(trim=0.3), dict(confirm=True)):
                             for receipts in ("free", "none"):
                                 yield ASConfig(**{**q, **SYSTEMS["silent"], **RECEIPTS[receipts], "mal_frac": m, "liar_frac": liars, **rule})
+        elif name in ("P1", "P2", "P3", "P4", "P5"):
+            # exactly as pre-registered in docs/PREREG_ADAPTIVE.md, on new seeds 331-360
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 330, mal_frac=m, **INFER3)
+                fair = dict(SYSTEMS["silent"], explain=True)
+                if name == "P1":
+                    for g in (0.0, 0.05):
+                        for d in (0.2, 0.3, 0.5, 0.8):
+                            for rule in RULES_P.values():
+                                yield ASConfig(**{**q, **rule, "drop": d, "congest": g})
+                        yield ASConfig(**{**q, **fair, "congest": g})
+                        for rule in ("now", "slow") if m == 0.05 else ():
+                            yield ASConfig(**{**q, **RULES_P[rule], "drop": 0.0, "congest": g})
+                    for rule in RULES_P.values():
+                        yield ASConfig(**{**q, **rule, "pulse": 4})
+                    for rule in ("now", "slow"):
+                        yield ASConfig(**{**q, **RULES_P[rule], "liar_frac": 0.3})
+                        yield ASConfig(**{**q, **RULES_P[rule], "receipt_frac": 0.0})
+                elif name == "P2":
+                    for receipts in ("free", "none"):
+                        for rule in RULES_P.values():
+                            yield ASConfig(**{**q, **rule, **RECEIPTS[receipts], "scapegoats": 5})
+                elif name == "P3":
+                    for v in (3, 15, 45):
+                        for rule in (OFF, SYSTEMS["silent"], dict(SYSTEMS["silent"], solo=0.3)):
+                            yield ASConfig(**{**q, **rule, "victims": v})
+                    for liars in (0.0, 0.3):
+                        yield ASConfig(**{**q, **SYSTEMS["silent"], "solo": 0.3, "liar_frac": liars})
+                elif name == "P4":
+                    for who in ("", "cone", "irregular"):
+                        for rule in (OFF, SYSTEMS["silent"]):
+                            yield ASConfig(**{**q, **rule, "volunteer": who})
+                else:
+                    for way in ("one-way", "two-way"):
+                        for rule in RULES_P.values():
+                            yield ASConfig(**{**q, **rule, "replies": way})
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

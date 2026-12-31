@@ -496,3 +496,59 @@ def test_trim_and_confirm_still_convict_and_trim_resists_a_minority_of_liars():
     base = {**REAL, "receipt_frac": 0.0, "drop": 0.0, "n_sources": 6, "adopt_frac": 1.0, "flows_per_epoch": 120, "liar_frac": 0.17, "liar_targets": 1, "convict_tau": 0.1}
     fooled, robust = (run(ASConfig(**base, silent=1.0, trim=x), TINY) for x in (0.0, 0.3))
     assert fooled["framed_convicted"] == 1 and robust["framed_convicted"] == 0
+
+
+def test_the_slow_rule_catches_a_patient_attacker_and_ignores_passing_congestion():
+    base = {**REAL, "attacker": "always", "epochs": 12, "flows_per_epoch": 200, "convict_tau": 0.3}
+    slow = dict(persist=4, tau_slow=0.08, explain=True)
+    weak = {**base, "drop": 0.2}
+    assert run(ASConfig(**weak, silent=1.0), TINY)["convicted_true"] == 0 < run(ASConfig(**weak, silent=1.0, **slow), TINY)["convicted_true"]
+    busy = {**base, "drop": 0.0, "congest": 0.1}
+    quick, patient = (sum(run(ASConfig(**{**busy, "seed": s}, silent=1.0, persist=p, tau_slow=0.08), TINY)["convicted_false"] for s in range(1, 6)) for p in (1, 6))
+    assert patient < quick
+
+
+def test_explain_absolves_the_neighbours_of_a_convicted_attacker():
+    base = {**REAL, "attacker": "always", "receipt_frac": 0.0, "flows_per_epoch": 200, "convict_tau": 0.1}
+    plain, fair = ([run(ASConfig(**{**base, "seed": s}, silent=1.0, explain=x), TINY) for s in range(1, 9)] for x in (False, True))
+    assert sum(r["convicted_false"] for r in fair) < sum(r["convicted_false"] for r in plain)
+    assert sum(r["convicted_true"] for r in fair) > 0
+
+
+def test_attackers_can_pulse_and_pick_victims():
+    base = {**REAL, "attacker": "always", "convict_tau": 0.0, "adopt_frac": 0.0}
+    full, pulse, few = (run(ASConfig(**base, **c), TINY) for c in ({}, dict(pulse=3), dict(victims=1)))
+    assert 0 < pulse["dropped_malicious"] < full["dropped_malicious"] and 0 < few["dropped_malicious"] < full["dropped_malicious"]
+    assert few["delivery_victims"] < few["delivery_others"] and math.isnan(full["delivery_victims"])
+    everybody = run(ASConfig(**base, victims=4), TINY)
+    assert everybody["dropped_malicious"] == full["dropped_malicious"] and everybody["delivery_victims"] == everybody["delivery_others"]
+
+
+def test_solo_rule_finds_an_attack_on_one_source_that_pooling_hides():
+    base = {**REAL, "attacker": "always", "victims": 1, "epochs": 12, "flows_per_epoch": 200, "convict_tau": 0.4, "adopt_frac": 1.0}
+    pooled, solo = (sum(run(ASConfig(**{**base, "seed": s}, silent=1.0, solo=x), TINY)["convicted_true"] for s in range(1, 6)) for x in (0.0, 0.4))
+    assert solo > pooled
+
+
+def test_scapegoats_take_blame_and_attackers_drop_less():
+    base = {**REAL, "attacker": "always", "receipt_frac": 0.0, "convict_tau": 0.0, "dests": 6, "flows_per_epoch": 200}
+    out = [(run(ASConfig(**{**base, "seed": s}), TINY), run(ASConfig(**{**base, "seed": s}, scapegoats=1), TINY)) for s in range(1, 6)]
+    assert sum(b["dropped_malicious"] for _, b in out) <= sum(a["dropped_malicious"] for a, _ in out)
+    with pytest.raises(ValueError):
+        run(ASConfig(**{**base, "dests": 0}, scapegoats=1), TINY)
+
+
+def test_dropped_replies_need_receipts_for_replies():
+    base = {**REAL, "attacker": "always", "flows_per_epoch": 200, "adopt_frac": 1.0, "silent": 1.0}
+    one, two = (run(ASConfig(**{**base, "convict_tau": 0.0}, replies=x), TINY) for x in ("one-way", "two-way"))
+    assert one["dropped_malicious"] == two["dropped_malicious"] > 0  # the evidence differs, the harm does not
+    one, two = (run(ASConfig(**base, replies=x), TINY) for x in ("one-way", "two-way"))
+    assert one["convicted_true"] == 0 < two["convicted_true"]  # every AS confirms: the data arrived, so nobody is a suspect
+
+
+def test_volunteers_are_as_many_as_drawn_adopters_but_not_random():
+    for who in ("cone", "irregular"):
+        r = run(ASConfig(**REAL, volunteer=who), TINY)
+        assert r["flows"] > 0 and not math.isnan(r["delivery_adopters"])
+    with pytest.raises(ValueError):
+        run(ASConfig(**{**REAL, "natural": 0.0}, volunteer="irregular"), TINY)

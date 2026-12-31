@@ -263,6 +263,20 @@ S.~Scherrer, M.~Legner, A.~Perrig, and S.~Schmid, ``An axiomatic perspective on
 ------, ``Incentivizing stable path selection in future {Internet}
   architectures,'' \emph{Performance Evaluation}, vol. 144, p. 102137, 2020.
 
+\bibitem{umeda}
+N.~Umeda, T.~Kimura, and N.~Yanai, ``The juice is worth the squeeze: Analysis
+  of autonomous system provider authorization in partial deployment,''
+  \emph{IEEE Open J. Commun. Soc.}, vol.~4, pp. 269--306, 2023.
+
+\bibitem{plaus}
+N.~Rodday, G.~D. Rodosek, A.~Pras, and R.~van Rijswijk-Deij, ``Exploring the
+  benefit of path plausibility algorithms in {BGP},'' in \emph{Proc. IEEE/IFIP
+  Network Operations and Management Symposium (NOMS)}, 2024, pp. 1--10.
+
+\bibitem{smallg}
+I.~Avramopoulos, M.~Suchara, and J.~Rexford, ``How small groups can secure
+  interdomain routing,'' Princeton University, Tech. Rep. TR-808-07, 2007.
+
 \bibitem{chan}
 H.~Chan, D.~Dash, A.~Perrig, and H.~Zhang, ``Modeling adoptability of secure
   {BGP} protocols,'' in \emph{Proc. ACM SIGMETRICS}, 2006, pp. 389--390.
@@ -281,20 +295,6 @@ R.~Lychev, S.~Goldberg, and M.~Schapira, ``{BGP} security in partial
 C.~Morris, A.~Herzberg, B.~Wang, and S.~Secondo, ``{BGP-iSec}: Improved
   security of {Internet} routing against post-{ROV} attacks,'' in \emph{Proc.
   NDSS}, 2024.
-
-\bibitem{smallg}
-I.~Avramopoulos, M.~Suchara, and J.~Rexford, ``How small groups can secure
-  interdomain routing,'' Princeton University, Tech. Rep. TR-808-07, 2007.
-
-\bibitem{umeda}
-N.~Umeda, T.~Kimura, and N.~Yanai, ``The juice is worth the squeeze: Analysis
-  of autonomous system provider authorization in partial deployment,''
-  \emph{IEEE Open J. Commun. Soc.}, vol.~4, pp. 269--306, 2023.
-
-\bibitem{plaus}
-N.~Rodday, G.~D. Rodosek, A.~Pras, and R.~van Rijswijk-Deij, ``Exploring the
-  benefit of path plausibility algorithms in {BGP},'' in \emph{Proc. IEEE/IFIP
-  Network Operations and Management Symposium (NOMS)}, 2024, pp. 1--10.
 
 \bibitem{rovista}
 W.~Li, Z.~Lin, M.~I. Ashiq, E.~Aben, R.~Fontugne, A.~Phokeer, and T.~Chung,

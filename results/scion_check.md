@@ -15,3 +15,19 @@ A relay on each link of S reads the packet header and can drop. Paths were avail
 What it shows: the source AS and the source host address are readable in every packet, so (1) when S changes its path, the AS it leaves and the AS it joins can both notice, (2) an on-path AS
 can drop by source, and (3) S learns the outcome per path from end-to-end answers, without help from the ASes and without changing its choice.
 What it does not show: receipts (not part of the released software), real networks, real traffic, or an attack on routers. One run on one machine.
+
+# Second check: silent members end to end (2026-12-31)
+
+Announced in docs/PREREG_ADAPTIVE.md; no hypothesis test. Same software, network and machine. Script: `experiments/scion_check/silent_scion.py`, seeds 1, 2, 3 (about 45 s each).
+24 hosts in S send echo requests to D: 6 silent members, 6 active members, 12 ordinary hosts. After 4 rounds the relay at X = 111 drops 80 % of the packets of each host that it does not take for an observer (missing at X in more than 30 % of the
+rounds). Rule: failure share >= 0.2 after 20 packets. In the last 4 of 20 rounds, ordinary hosts avoid what the silent hosts convicted.
+
+| seed | silent hosts: lost / sent over X | over Y | X convicted in attack round | Y convicted | active hosts: lost / sent over X | ordinary answered: before | attack | after |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 175 / 270 | 0 / 90 | 2 | no | 95 / 180 | 144/144 | 187/432 | 144/144 |
+| 2 | 140 / 237 | 0 / 123 | 3 | no | 71 / 135 | 144/144 | 308/432 | 144/144 |
+| 3 | 108 / 189 | 0 / 171 | 3 | no | 83 / 156 | 144/144 | 295/432 | 144/144 |
+
+What it shows: the whole chain (watch silently, pool, convict, route around) works with unmodified SCION packets and against a relay that infers observers from absences. What it does not show: an advantage of silent over active members. The active
+hosts' records convict X as well (in attack round 2 each time), because they had good experience with X and left it only after several losses. With one transit AS per path, localisation is also trivial. No receipts, no real traffic.
+The routers report a panic when they are stopped at the end of a run (forced shutdown after 5 s); nothing was logged as a panic before.

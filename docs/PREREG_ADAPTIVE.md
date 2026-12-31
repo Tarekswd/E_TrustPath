@@ -49,3 +49,18 @@ The attackers forward all data and drop the replies on their way back over the s
 ## Real software
 Independent of the grids: a check with the released SCION v0.15.2 as in results/scion_check.md, now with silent members. Several source hosts, some of them secretly members, send ordinary packets over two transit ASes; a relay at one of them drops
 packets by source, but spares every host that changed its path. We check whether the records of the silent hosts alone name the transit AS, and whether those of active hosts do not. No hypothesis test; one machine, few runs.
+
+## Results (2026-12-31, results/stats_adaptive.md; * = significant after Holm)
+Values are for m = 5 % and 10 % where two are given.
+- **H-P1 confirmed***: at drop 0.2 the slow rule convicts 2.3 and 4.5 attackers instead of 0.1 and 0.2, at 0.3 4.1 and 7.5 instead of 1.3 and 1.4. **H-P2 confirmed***: others' delivery +0.008 and +0.013 at drop 0.3, +0.007 and +0.006 at 0.8.
+- H-P3 holds: with congestion and no attack, slow convicts 0.17 +/- 0.14 honest ASes per run (now: 0.07 +/- 0.10), without congestion none.
+- **H-P4 failed**: `explain` alone does not lower false convictions measurably (-0.03 and -0.07, n.s.). Its use is with the low threshold; that combination without `explain` was seen only in the pilot.
+- H-P5 (no prediction)*: against pulses, slow convicts 0.9 and 2.4 instead of 0.1 and 0.2, but the others' delivery hardly changes. H-P6 confirmed*: with 30 % liars, +0.37 and +0.40 false convictions.
+- **H-P7 and H-P8 failed**: framing does not raise false convictions (0.2 and 0.4 without receipts), and receipts do not lower them significantly. H-P9 confirmed*: framing costs the attackers nearly all effect (others 0.975 and 0.973 without defence,
+  instead of 0.904 and 0.847), because few packets cross an attacker and a suitable scapegoat; it also protects them, as at most 0.8 are convicted. H-P10: no significant difference.
+- H-P11 half confirmed: solo +0.2 (n.s.) and +0.4* attackers at v = 15. **H-P12 failed**: no significant gain for the victims (+0.004 each). H-P13 confirmed*: liars, +2.6 and +2.9 false convictions. The rule is not worth its price.
+  At v = 3, 0.1 and 0.3 attackers are convicted: the defence does not protect a few chosen victims.
+- **H-P14 failed**: irregular volunteers do not lower the others' gain (+0.003, n.s.), although attackers drop far fewer of their packets than of others' (0.36 against 0.80 at 10 %). H-P15 half confirmed: a cone lowers the gain by 0.015* at 10 %, not
+  significantly at 5 % (-0.003).
+- H-P16 and H-P17 confirmed*: if attackers drop replies and receipts cover data only, 5.9 and 11.8 instead of 7.1 and 14.2 attackers are convicted, and 2.3 and 4.1 instead of 0.1 and 0.7 honest ASes. Receipts must cover replies.
+- Real software: see results/scion_check.md. Silent hosts named the right AS in all three runs. **Active hosts did too**, against our expectation: they kept using the bad path long enough to collect evidence.

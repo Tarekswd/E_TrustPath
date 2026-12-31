@@ -30,7 +30,7 @@ from everybody and none if attackers avoid the observers; the other sources lose
 paths they choose. We propose \emph{silent adopters}: a secret, random share of the adopters sends unmarked packets on the paths it would have used anyway, and only
 records what arrives. We prove that, until their evidence is used, no attacker can expect to harm them less than the rest. They convict 12.5 of about 28 attackers where the marked
 systems convict none, raise the others' delivery from 0.851 to 0.912, send no extra packets, and still work without receipts from the network, at 1\,\% adoption,
-under congestion, and against trained neural networks. Two limits remain. Visible systems protect their own users better, and members that lie can get honest ASes convicted.
+under congestion, and against trained neural networks. A second, slower conviction rule also finds attackers that drop only 20--30\,\% of the packets. Limits remain: visible systems protect their own users better, members that lie can get honest ASes convicted, and attacks on very few victims stay hidden.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -63,12 +63,12 @@ packets convict 3--22 attackers per run at 10\,\% malicious ASes if attackers dr
 \item \emph{What gives an observer away} (Sections~\ref{sec:theory} and~\ref{sec:leaks}). We separate three leaks, namely marked packets, path choice, and the convictions that an observer's evidence causes, and
 measure each. The first is fatal, the second exposes many observers, and the third is real, but we found no harm from it.
 \item \emph{Silent adopters} (Sections~\ref{sec:theory}--\ref{sec:robust}). We prove that no strategy can single them out, also for delay and modification and if some of them are exposed, and we
-test them with bursty congestion, failing links, expiring and ignored convictions, three topology years, the full AS graph, low adoption, and trained attackers. Lying members are the main weakness (Section~\ref{sec:liars}).
+test them with bursty congestion, failing links, expiring and ignored convictions, three topology years, the full AS graph, low adoption, trained attackers, and attackers that adapt their drop rate, timing, and victims (Section~\ref{sec:adapt}). Lying members are the main weakness (Section~\ref{sec:liars}).
 \item \emph{What it costs and who pays} (Section~\ref{sec:costs}). Silent adopters send no extra packets, but their own delivery is lower than that of users of a visible system, whom attackers
 spare. Visible detection protects its users; silent detection removes attackers.
 \end{itemize}
 All hypotheses were registered in the public repository before the runs, and we report the ones that failed.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
-All results are simulations, apart from a small check with the released SCION software (Section~\ref{sec:scion}).
+All results are simulations, apart from two small checks with the released SCION software (Section~\ref{sec:scion}).
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related Work}\label{sec:related}
@@ -81,11 +81,12 @@ proves which ASes a packet crossed, and recent work looks for covert detours in 
 \textbf{Attackers that avoid detection.} In a \emph{coward attack}~\cite{coward}, an attacker misbehaves only where it cannot be observed. Faultprints and D3 consider it for
 the position on the path: the attacker drops only if no honest router behind it would notice. Our attacker chooses by \emph{source} instead: it drops only from those who do not look. We include both. Selective forwarding is classic~\cite{karlof}, and treating
 packets on different paths differently evades network tomography~\cite{chiu2020,chiu2021}. Schweitzer et al.~\cite{olsr} recognize routing defenses in ad hoc networks from their traffic. Probe-response attacks locate the sensors of a
-monitoring system through its published reports~\cite{proberesponse}; convictions are the corresponding leak here. BGP hijackers can hide from public
+monitoring system through its published reports~\cite{proberesponse}; convictions are the corresponding leak here. In \emph{scapegoating}~\cite{scapegoat}, attackers place damage such that tomography blames somebody else; Section~\ref{sec:adapt} tests it. Inspection games
+choose where to place detectors against a strategic attacker~\cite{inspection}; there, the choice is hidden by randomizing it, as our membership is. BGP hijackers can hide from public
 monitors~\cite{bgpevade}, and platforms can answer auditors differently from users~\cite{audit}. We found no earlier study of on-path attackers that infer from path choices which sources collect evidence.
 
 \textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. In energy-harvesting networks, nodes pretend to be
-harvesting while they overhear neighbors~\cite{camouflage}, and economics has studied how acting on information reveals it~\cite{acting}. We did not find the case studied here,
+harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from observations across paths without extra traffic~\cite{mixtom}. Economics has studied how acting on information reveals it~\cite{acting}. We did not find the case studied here,
 where path choice itself reveals the observers and some of them therefore give up avoidance.
 
 \textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} and Wendlandt et al.~\cite{acr} switch paths until one works, overlays~\cite{ron} route around failures, and
@@ -222,6 +223,12 @@ and never if the denominator is not positive. Judged apart, it tends to $ds/(1-d
 \end{proposition}
 This follows from the law of large numbers. Evidence from packets that look ordinary must therefore be judged apart from the rest.
 
+\begin{proposition}[Few victims]\label{prop:victims}
+Let the attackers harm only $v$ of the $n$ sources, chosen without knowledge of the $k$ silent ones. No silent adopter is among the victims with probability $\binom{n-v}{k}/\binom{n}{k} \le (1-k/n)^v$. If the silent sources cross $x$ equally often and $x$ drops
+a victim's packet with probability $q$, the expected pooled failure share at $x$ is $qv/n$, which is below $\tau$ for $v < n\tau/q$.
+\end{proposition}
+The first part is the hypergeometric distribution; the second holds since a victim is silent as often as any other source. With $q = 0.8$ and $\tau = 0.2$, pooling misses attacks on fewer than a quarter of the sources.
+
 % ---------------------------------------------------------------------------------------------------------------
 \section{Methodology}\label{sec:method}
 
@@ -239,7 +246,7 @@ repository before each grid ran. One amendment was made after a test run on a se
 \item \emph{Ours}: half of the adopters silent and the rest active; disguised probes; or silent adopters together with transit receipts.
 \end{itemize}
 
-The new grids comprise 14,820 runs on seeds 211--330, of which 60 were added after the results as a comparison and are marked as such. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
+The new grids comprise 18,660 runs on seeds 211--360, of which 60 were added after the results as a comparison and are marked as such. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
 deniable path choice and on convictions as a leak (Section~\ref{sec:leaks}) also use this earlier setting. Unit
 tests cover path construction, blame, determinism, attacker behavior, and each new mechanism. Without attackers, simulated delivery matches the analytic value (0.9833 vs.\ 0.9826).
 
@@ -385,6 +392,53 @@ trained for it on other seeds; one network is trained on all defenses together. 
 attackers are convicted. We predicted that the network would do more harm than the regression against probes. It does not; it does slightly less at $m = 5\,\%$. This is what Theorem~\ref{thm:silent} suggests: a better classifier finds more \emph{active} adopters, but nothing separates silent ones from ordinary
 sources.
 
+\subsection{Attackers That Adapt to the Rule}\label{sec:adapt}
+
+\textbf{Patient attackers.} So far, attackers drop 80\,\% of the chosen packets. Table~\ref{tab:slow} shows that at 20--30\,\%, our conviction rule finds almost none of them. Lowering $\tau$ alone is no solution: in a pilot, $\tau = 0.1$ found them but convicted honest ASes under congestion.
+Congestion passes, however, and an attacker stays. We therefore add a \emph{slow rule}: an AS is also convicted if its failure share reaches 0.08 after 20 observations and at least six separate epochs show such a share. ASes are convicted one at a time, the highest share first, and failures that a convicted AS explains
+are taken off the record of the other suspects, a greedy step known from fault localization~\cite{stealth}. The parameters were chosen on old seeds and then fixed.
+
+\begin{table}[t]
+\centering
+\caption{Conviction rule against the attackers' drop rate; attackers spare observers. Convictions per run and others' delivery. Slow: the slow rule in addition.}
+\label{tab:slow}
+% source: results/stats_adaptive.md, tables P1
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{@{}llccccccc@{}}
+\toprule
+ & & none & \multicolumn{3}{c}{rule of Section~\ref{sec:model}} & \multicolumn{3}{c}{with slow rule} \\
+$m$ & drop & others & true & false & others & true & false & others \\
+\midrule
+5\,\% & 0.2 & 0.961 & 0.1 & 0.00 & 0.960 & 2.3 & 0.03 & 0.963 \\
+ & 0.3 & 0.952 & 1.3 & 0.00 & 0.952 & 4.1 & 0.03 & 0.960 \\
+ & 0.5 & 0.932 & 4.3 & 0.00 & 0.942 & 6.0 & 0.07 & 0.952 \\
+ & 0.8 & 0.904 & 6.4 & 0.20 & 0.938 & 6.9 & 0.10 & 0.945 \\
+\midrule
+10\,\% & 0.2 & 0.946 & 0.2 & 0.00 & 0.945 & 4.5 & 0.00 & 0.950 \\
+ & 0.3 & 0.929 & 1.4 & 0.00 & 0.928 & 7.5 & 0.00 & 0.941 \\
+ & 0.5 & 0.895 & 8.8 & 0.07 & 0.913 & 12.0 & 0.03 & 0.929 \\
+ & 0.8 & 0.847 & 12.9 & 0.13 & 0.907 & 13.9 & 0.17 & 0.913 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On new seeds, the slow rule convicts 2.3 and 4.5 attackers at a drop rate of 0.2, where the first rule finds 0.1 and 0.2, and 4.1 and 7.5 instead of 1.3 and 1.4 at 0.3. The others gain 0.008 and 0.013 of delivery at 0.3 and 0.007 and 0.006 at 0.8 (all significant). With congestion and no attack at all, it convicts
+$0.17 \pm 0.14$ honest ASes per run. With congestion and attackers that drop 80\,\%, 0.5 honest ASes are convicted instead of 0.2 (not tested). We recommend to use both rules. The price is a lower bar for liars: at 30\,\% liars, false convictions rise by a further 0.4 (significant). Taking explained failures off the record does not help the first rule, contrary to our prediction.
+
+Attackers that know the slow rule can attack in only five of the 20 epochs. Then 0.9 and 2.4 are convicted, and the others gain nothing visible. But the damage is small, too: without defense, the others receive 0.962 and 0.948. A patient attacker can thus survive, at the price of most of its effect.
+
+\textbf{Framing.} Attackers can drop only where the blame also falls on a chosen honest AS~\cite{scapegoat}. Ours know all paths and receipting ASes and pick the five honest transit ASes that share most of their traffic with an attacker in the same suspect segment. We expected more false convictions, but found none: 0.2 and 0.4
+per run without receipts, as under the ordinary attack. Few packets cross both an attacker and a suitable victim, so the attack nearly vanishes: without defense, the others receive 0.975 and 0.973 instead of 0.904 and 0.847 (significant). For the same reason, few framing attackers are convicted (at most 0.8 per run). Lying members are a much greater danger to honest ASes.
+
+\textbf{Few victims.} If attackers harm only 15 of the 150 sources, 0.5 and 1.0 of them are convicted, and at three victims 0.1 and 0.3, as Proposition~\ref{prop:victims} suggests. The victims then keep a delivery of 0.87--0.91. We tried to convict an AS also if a single silent adopter sees a failure share of 0.3 in its own evidence. This adds 0.2 and 0.4 convictions at 15 victims (significant only at
+10\,\%), gives the victims no significant gain, and lets each liar convict by itself (+2.6 and +2.9 false convictions at 30\,\% liars, significant). Silent adopters protect the public, not a few chosen targets. A source that fears to be one should watch for itself.
+
+\textbf{Volunteers.} Theorem~\ref{thm:silent} needs a random draw, but members may volunteer. If the half of the sources that deviates most from the shortest path adopts, attackers spare the silent ones more often (they drop 36\,\% of their crossing flows against 80\,\% of the others' at $m = 10\,\%$), so the theorem no longer holds. Yet the others' gain does
+not shrink measurably, against our prediction. If the adopters are neighbors in the topology, the gain falls by 0.015 at $m = 10\,\%$ (significant) and by 0.003 at 5\,\% (not significant). A random draw remains the safe choice, but moderate bias is not fatal.
+
+\textbf{Dropped replies.} A source learns the outcome from a reply, which attackers can drop on its way back. If receipts cover only the data, they prove that the data arrived and shift the blame to the ASes near the destination: 5.9 and 11.8 attackers and 2.3 and 4.1 honest ASes are convicted. If receipting ASes also confirm the reply, which about
+doubles the number of receipts, these are 7.1 and 14.2 attackers and 0.1 and 0.7 honest ASes (all differences significant). \emph{Receipts must cover both directions.}
+
 \subsection{Infiltrators That Lie}\label{sec:liars}
 Silent adopters are secret, so nobody can check their honesty by watching them. We let a share of all adopters report a failure whenever their packet crosses one of the five largest honest transit ASes. This is the weakest point that we found. With 30\,\% liars and no receipts, the number of honest ASes convicted per run rises from 0.7 to 3.9 at
 $m = 5\,\%$ and from 0.8 to 4.0 at 10\,\% (significant); with 10\,\% liars, it reaches 2.3 and 2.4. Receipts at the top 5\,\% of ASes refute only about a third of the lies, namely those about packets that a later AS confirmed, and leave 3.1 and 3.2 at 30\,\% liars.
@@ -445,6 +499,10 @@ We checked the premises with the released SCION software (v0.15.2) in a local ne
 packets from one transit AS to the other, both see the change (10 of 10 packets, then none, and vice versa). Dropping by source address at one transit AS stops all of the source's packets there and none of those on the other path, and dropping another source's packets affects none of
 them. The source learns the outcome of each path from the replies alone. An attacker can thus discriminate by source, and a source can watch without changing its paths. This was one run on one machine; receipts are not part of the released software.
 
+In a second check, we ran the whole chain on the same software. Of 24 hosts that ping a destination over two transit ASes, six are silent members, six are active, and twelve are ordinary. After four rounds, a relay at one transit AS drops 80\,\% of the packets of every host that it does not take for an observer, judging by how often a host is missing.
+In three runs with different seeds, the silent hosts' records convict this AS in the second or third round of the attack and never the other one. The ordinary hosts have 187, 308, and 295 of 432 packets answered during the attack, and all 144 after they avoid the convicted AS. The active hosts' records also convict the AS, in the second round each time: they trusted the path from experience and left it only after
+several losses. The check thus shows that silent observation works with real packets, not that it beats active observation; with one transit AS per path, locating the fault is also trivial.
+
 % ---------------------------------------------------------------------------------------------------------------
 \section{Deployment and Limits}\label{sec:discussion}
 
@@ -456,8 +514,8 @@ since otherwise the reporting itself is a mark. We did not implement this.
 \textbf{Who acts?} A conviction is a statistical statement about an AS and not a proof for a court. The mildest consequence needs no authority: publish the statement and let sources and neighbors route around the AS. Peering and transit contracts could refer to it. As Table~\ref{tab:robust} shows, the
 defense degrades gradually if only half of the convictions have consequences. Since up to 0.8 honest ASes are convicted per run without receipts, and more if members lie, an accused AS should have the right to a second test by a freshly drawn group. That group must collect as much evidence as the first: splitting the existing adopters in two costs half of the true convictions or more (Section~\ref{sec:liars}).
 
-\textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices. (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops less than $\tau$, which limits but does not end the damage. (iv) If it attacks a few chosen
-victims only: the theorem is about averages, so a silent adopter must be among the victims to notice. (v) If many members lie (Section~\ref{sec:liars}).
+\textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices. (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops very little or rarely, which limits but does not end the damage; the slow rule narrows this gap (Section~\ref{sec:adapt}). (iv) If it attacks a few chosen
+victims only (Proposition~\ref{prop:victims}). (v) If many members lie (Section~\ref{sec:liars}).
 
 \textbf{Limits of the study.} All main results are simulated. Topologies come from CAIDA's inferred relationships, which have known biases~\cite{relbias}; beaconing is simplified; and the irregularity of ordinary sources is assumed, not measured. The compared systems are our models of the published ideas and
 not the original implementations, and their authors did not claim protection for sources that do not use them. Our delay model is simple, with independent delays and honest clocks, and we did not simulate modification separately: with receipts over a hash of the packet, an altered packet is a missing receipt, which our model treats like a drop. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this.
@@ -466,7 +524,7 @@ not the original implementations, and their authors did not claim protection for
 \section{Conclusion}\label{sec:conclusion}
 
 A defense that marks its packets, asks for receipts, or visibly avoids an AS tells the attacker whom to leave alone. In our simulations, attackers that use this information escape stealth probing and source-requested localization completely and keep harming everybody else. Silent adopters, a random and secret group that sends ordinary packets on ordinary
-paths and only records, cannot be left alone, because nobody can tell who they are. They convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered. On the full AS graph the effect is smaller and needs more time, attackers that cause only moderate delay go largely unpunished, and members that lie remain a problem: the rules that stop them also spare attackers. The next steps are
+paths and only records, cannot be left alone, because nobody can tell who they are. They convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered. A second, slower rule also finds attackers that drop only a fifth of the packets. On the full AS graph the effect is smaller and needs more time, attackers that cause only moderate delay or choose a few victims go largely unpunished, and members that lie remain a problem: the rules that stop them also spare attackers. The next steps are
 cheaper protection against such members, private collection of the reports, and a test with real traffic in a path-aware network.
 
 \section*{Acknowledgment}

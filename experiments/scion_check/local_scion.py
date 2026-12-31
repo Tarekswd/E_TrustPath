@@ -73,6 +73,9 @@ class Relay(threading.Thread):
         self.to_s, self.to_t = (ip(113, 10 + s_if), 50000), (ip(transit, 10 + t_if), 50000)
         self.seen, self.drop_from = [], set()
 
+    def drops(self, src, host):
+        return src in self.drop_from
+
     def run(self):
         while True:
             for s in select.select([self.a, self.b], [], [])[0]:
@@ -84,8 +87,9 @@ class Relay(threading.Thread):
                     dst = struct.unpack("!HHI", pkt[12:20])
                     src = f"{isd}-{hi:x}:{lo >> 16:x}:{lo & 0xffff:x}"
                     if out and pkt[4] in (17, 202) and dst[2] & 0xffff == 0x114:  # UDP or SCMP towards D
-                        self.seen.append((time.time(), src, socket.inet_ntoa(pkt[32:36])))
-                        if src in self.drop_from:
+                        host = socket.inet_ntoa(pkt[32:36])
+                        self.seen.append((time.time(), src, host))
+                        if self.drops(src, host):
                             continue
                 (self.b.sendto(pkt, self.to_t) if out else self.a.sendto(pkt, self.to_s))
 

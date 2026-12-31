@@ -176,3 +176,15 @@ receipt. A quorum of q distinct reporters blocks groups of fewer than q infiltra
 ## What is not solved
 Attacks below the thresholds (a drop share below tau, a delay below the deadline); an attacker that controls who draws the set or collects the reports; sources whose traffic differs from the others so much that
 "the same rule" does not hold; and who acts on a conviction, which is a question of contracts and law and not of the mechanism.
+
+# Part 5: a few chosen victims (docs/PREREG_ADAPTIVE.md; written before the results of grid P3)
+
+## Proposition 14 (what an attack on v victims costs and hides)
+Setting of Theorem 7, k silent adopters among n sources. The attackers harm only a set V of v sources, chosen without knowledge of S.
+(i) No silent adopter is among the victims with probability C(n - v, k) / C(n, k) <= (1 - k/n)^v.
+(ii) If the silent sources cross an AS x equally often and x drops a victim's packet with probability q, the pooled failure share at x has expectation q v / n. It stays below tau on average whenever v < n tau / q.
+
+*Proof.* (i) V is independent of S, so S avoids V with the hypergeometric probability; the product form is a product of v factors (n - k - i) / (n - i) <= 1 - k/n. (ii) Given S, a share |S and V| / k of the pooled packets
+belongs to victims; its expectation is v / n. QED
+With q = 0.8 and tau = 0.2, pooling misses attacks on fewer than a quarter of the sources, even if silent adopters are among the victims; at tau 0.08, a tenth. Judging each reporter alone removes (ii) but not (i), needs enough packets per reporter,
+and lets one liar convict. This is a limit of any defence that measures averages: the fewer the victims, the less the evidence and the less the total harm, but not the harm to the victims.

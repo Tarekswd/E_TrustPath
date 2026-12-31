@@ -129,6 +129,16 @@ N.~Schweitzer, K.~Danilchenko, and A.~Stulman, ``Passive reconnaissance of
 J.~Bethencourt, J.~Franklin, and M.~Vernon, ``Mapping internet sensors with
   probe response attacks,'' in \emph{USENIX Security Symposium}, 2005.
 
+\bibitem{scapegoat}
+S.~Zhao, Z.~Lu, and C.~Wang, ``When seeing isn't believing: On feasibility and
+  detectability of scapegoating in network tomography,'' in \emph{IEEE
+  International Conference on Distributed Computing Systems (ICDCS)}, 2017, pp.
+  172--182.
+
+\bibitem{inspection}
+M.~Dahan, L.~Sela, and S.~Amin, ``Network inspection for detecting strategic
+  attacks,'' \emph{Operations Research}, vol.~70, pp. 1008--1024, 2022.
+
 \bibitem{bgpevade}
 H.~Birge-Lee, M.~Apostolaki, and J.~Rexford, ``Global {BGP} attacks that evade
   route monitoring,'' in \emph{Passive and Active Measurement (PAM)}, 2025, pp.
@@ -143,6 +153,15 @@ J.~Garcia~Bourr{\'e}e, E.~Le~Merrer, G.~Tredan, and B.~Rottembourg,
 C.~Pu and S.~Lim, ``Spy vs. spy: Camouflage-based active detection in energy
   harvesting motivated networks,'' in \emph{IEEE Military Communications
   Conference (MILCOM)}, 2015, pp. 903--908.
+
+\bibitem{miranda}
+H.~Leibowitz, A.~M. Piotrowska, G.~Danezis, and A.~Herzberg, ``No right to
+  remain silent: Isolating malicious mixes,'' in \emph{USENIX Security
+  Symposium}, 2019, pp. 1841--1858.
+
+\bibitem{mixtom}
+C.~Wu and T.~Song, ``{MixTom}: Observability-guided non-intrusive
+  identification of malicious nodes in mixnets,'' arXiv:2612.47776, 2026.
 
 \bibitem{acting}
 X.~Wang, ``Strategically acting on information,'' arXiv:2412.10564, 2024.

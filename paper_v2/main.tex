@@ -1,5 +1,5 @@
-% Revised study of E-TrustPath. Format: IEEE journal, limit 10 pages including references.
 % Every number comes from trustpath/results; the comment next to each table or paragraph names the file.
+% The rows of the two large tables are printed by make_tables.py.
 \documentclass[journal]{IEEEtran}
 \usepackage[T1]{fontenc}
 \usepackage{graphicx}
@@ -9,122 +9,92 @@
 \usepackage{url}
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
 
 \begin{document}
 
-\title{Hiding From the Adopters: Locating\\Packet-Dropping ASes Under Partial Deployment}
+\title{Watching Unseen: Locating Packet-Dropping ASes\\That Avoid Their Observers}
 
 \author{Tarek~Ahmadieh%
 \thanks{T. Ahmadieh is with the Lebanese University, Lebanon (e-mail: tarek.ahmadieh2006@gmail.com; ORCID: 0009-0001-1217-7044).}}
 
-\markboth{}{Ahmadieh: Hiding From the Adopters}
+\markboth{}{Ahmadieh: Watching Unseen}
 
 \maketitle
 
 \begin{abstract}
-Path-aware Internet architectures let a source avoid autonomous systems (ASes) that drop its packets. While only some
-sources do so, an attacker can drop the packets of the others, who collect no evidence. We study what adopters' evidence can show, with theory and
-pre-registered simulations on a CAIDA-derived topology. Scoring ASes delivers at most
-0.007 more than switching paths; its use is evidence against a named AS. Attackers can infer who adopted from path
-choices alone, which lowers localization AUC from 0.98 to 0.54. If adopters are recognized, no test on their evidence beats guessing:
-acting on evidence reveals the observer. We therefore let some adopters stay \emph{silent}: they choose paths like
-non-adopters and only record. An attacker provably cannot single out a random, secret set of them. In simulation, they raise convictions by 5.8--8.6 per run without extra packets, also against an attacker trained to recognize adopters,
-which defeats random path choices by non-adopters. Disguised probes protect slightly better if they cannot be linked to adopters. Signed receipts at the
-top 5\,\% of ASes give most of the benefit of full deployment if missing receipts count as suspicious. Failed predictions are reported.
+Systems that locate packet-dropping autonomous systems (ASes) mark the packets they protect, or reveal their users in other ways. While only some sources
+use them, an attacker can spare those sources and drop the packets of everybody else. We show that such defenses then see nothing. In
+pre-registered simulations on a CAIDA-derived topology, models of stealth probing and of source-requested fault localization convict up to 22 attackers per run if attackers drop
+from everybody and none if attackers avoid the observers; the other sources lose as much as without a defense. Observers give themselves away through the packets they mark, the receipts they request, and the
+paths they choose. We propose \emph{silent adopters}: a secret, random share of the adopters sends unmarked packets on the paths it would have used anyway, and only
+records what arrives. We prove that, until their evidence is used, no attacker can expect to harm them less than the rest. They convict 12.5 of about 28 attackers where the marked
+systems convict none, raise the others' delivery from 0.851 to 0.912, send no extra packets, and still work without receipts from the network, at 1\,\% adoption,
+under congestion, and against trained neural networks. Two limits remain. Visible systems protect their own users better, and members that lie can get honest ASes convicted.
 \end{abstract}
 
 \begin{IEEEkeywords}
-Path-aware networking, partial deployment, fault localization, packet dropping, reputation, SCION.
+Path-aware networking, fault localization, partial deployment, packet dropping, SCION, network security.
 \end{IEEEkeywords}
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Introduction}
 
-\IEEEPARstart{A}{n} autonomous system (AS) that silently drops packets is hard to locate from outside. In path-aware
-architectures such as SCION~\cite{scion}, a source sees which ASes each of its paths crosses and can choose among
-paths. It can therefore learn from its own delivery outcomes which ASes to avoid, without help from the network.
-Choosing paths by observed delivery is an old idea~\cite{fbr,acr}. What is less understood is what the resulting
-evidence is worth while only some sources collect it, and what an attacker does once it knows that.
+\IEEEPARstart{A}{n} autonomous system (AS) that silently drops packets is hard to locate from outside. Many systems address this: they
+hide probes in tunnels~\cite{stealth}, ask routers for authenticated receipts~\cite{shortmac,faultprints,rfl,securefl}, or let the source try
+another path~\cite{acr}, which architectures such as SCION~\cite{scion} make easy. Their security analysis asks whether an attacker can drop a \emph{protected} packet without
+being found. No such system will be used by everybody at once, and this raises a question that the analysis leaves open: what if the attacker leaves protected
+packets alone and drops the others?
 
-This paper studies that situation. \emph{Adopters} score ASes by delivery outcomes; the other sources take the
-shortest path. The two groups behave differently, so an attacker can tell them apart and drop only the packets of
-those who do not look. The harm then falls on one group while the evidence is collected by the other. A related
-effect is known in the control plane, where partial route origin validation enables hijacks that their victims cannot
-see~\cite{stealthyrov}. We ask three questions. What can adopters' evidence show in principle? Which additional
-evidence closes the gap, and how much of it is needed? Does the defense survive attackers that adapt to it?
+Then the system reports that all is well. Its users receive their packets, its evidence is clean, and the sources that do not use it carry the whole
+damage. This is rational for the attacker if it can tell the two groups apart, and it usually can. A tunnel or a request for a receipt is visible in the packet. A source that
+avoids an AS after a loss is visible to the AS that it leaves and the one that it joins. In the control plane, a related effect is known: partial route
+origin validation enables hijacks that their victims cannot see~\cite{stealthyrov}.
 
-We answer them with theory and with E-TrustPath, an open simulator, on a topology derived from CAIDA's AS
-graph~\cite{caida}. Hypotheses were registered in the repository before the runs, and we report the ones that failed.
+This paper makes one claim and tests it: \emph{a defense that shows who is watching can be evaded, and one can watch without being
+seen}. The idea is to separate watching from acting. A \emph{silent adopter} sends ordinary packets on the paths that it would have used without the defense and only records which of them arrive. It
+gives up avoiding bad ASes. In return, there is nothing by which an attacker could recognize it. If the silent adopters are a random and secret subset, every attack on ordinary sources
+is also an attack on them.
 
 \textbf{Contributions.}
 \begin{itemize}
-\item \emph{What per-AS scores are for} (Section~\ref{sec:switch}). When sources can retry and talk to the same
-destinations repeatedly, per-AS trust does not deliver meaningfully more than simply switching paths: at most
-+0.007. Its use is evidence against a named AS, on which removing attackers and protecting non-adopters depend.
-\item \emph{Attackers that infer who adopted} (Section~\ref{sec:infer}). An attacker needs no list of adopters.
-Watching which sources leave the shortest path lowers the accuracy with which adopters locate it from an AUC of 0.98
-to 0.54. Random path choices by non-adopters help against a simple threshold rule but not against a trained classifier.
-\item \emph{Silent adopters} (Sections~\ref{sec:theory} and~\ref{sec:silent}). Avoiding an attacker reveals the avoider. Adopters that choose
-paths like non-adopters and only record evidence cannot be spared selectively, whatever the attacker learns. They cost no packets, but
-they give up avoidance.
-\item \emph{Limits of adopters' evidence} (Section~\ref{sec:theory}). If the attacker recognizes adopters, no test on
-their evidence beats guessing; if it errs sometimes, the evidence needed grows as the inverse of a KL divergence.
-A dilution law gives the number of disguised probes needed when probe results are pooled with ordinary traffic, and
-the simulations agree with it (Section~\ref{sec:dilution}).
-\item \emph{Receipts: where, and what if they are withheld} (Section~\ref{sec:receipts}). Signed per-hop receipts at the
-top 5\,\% of ASes recover 0.92--1.00 of the localization gain of full deployment against high-degree attackers. A
-malicious AS that withholds receipts for the packets it drops defeats the usual blame rule completely; suspecting
-the first silent AS restores 82--92\,\% of the convictions.
-\item \emph{Combined attacks} (Section~\ref{sec:combined}). Against attackers that infer, withhold, lower their drop rate, and start with a
-quiet phase, the full defense at $\tau = 0.5$ removes at most about 3\,\% of non-adopters' losses. The quiet phase is the main reason. A
-threshold of 0.2 removes 42--56\,\%. Random path choices by non-adopters raise this to 56--65\,\%, but add almost nothing against a trained attacker. Replacing the cumulative test by a change detector helps at
-$\tau = 0.5$ but hurts at 0.2, where plain counting does best.
+\item \emph{Visible defenses are evaded} (Section~\ref{sec:systems}). We model four published approaches in a favorable form. Those that mark
+packets convict 3--22 attackers per run at 10\,\% malicious ASes if attackers drop from everybody and none if attackers avoid the observers.
+\item \emph{What gives an observer away} (Sections~\ref{sec:theory} and~\ref{sec:leaks}). We separate three leaks, namely marked packets, path choice, and the convictions that an observer's evidence causes, and
+measure each. The first is fatal, the second exposes many observers, and the third is real, but we found no harm from it.
+\item \emph{Silent adopters} (Sections~\ref{sec:theory}--\ref{sec:robust}). We prove that no strategy can single them out, also for delay and modification and if some of them are exposed, and we
+test them with bursty congestion, failing links, expiring and ignored convictions, three topology years, the full AS graph, low adoption, and trained attackers. Lying members are the main weakness (Section~\ref{sec:liars}).
+\item \emph{What it costs and who pays} (Section~\ref{sec:costs}). Silent adopters send no extra packets, but their own delivery is lower than that of users of a visible system, whom attackers
+spare. Visible detection protects its users; silent detection removes attackers.
 \end{itemize}
-The simulator, data, registrations, and analysis scripts are public.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
+All hypotheses were registered in the public repository before the runs, and we report the ones that failed.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
+All results are simulations, apart from a small check with the released SCION software (Section~\ref{sec:scion}).
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related Work}\label{sec:related}
 
-\textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} probes two independent paths from an access router
-and uses the better one. Wendlandt et al.~\cite{acr} argue for securing delivery instead of routing: end systems
-receive several paths and switch until one works; they also simulate a limited deployment. Overlays~\cite{ron}
-route around failures, and learning routes from end-to-end feedback is an online shortest-path
-problem~\cite{talebi,zhumodiano}. These systems score paths. Watchdog and pathrater~\cite{marti} and trust-aware
-selection in Tor~\cite{taps} score nodes. We compare both granularities directly. SCION~\cite{scion} supplies the paths; earlier studies of
-end-host path selection in such networks concern performance and stability~\cite{scherrer2021,scherrer2020}.
+\textbf{Locating droppers.} ShortMAC~\cite{shortmac}, PAAI~\cite{paai}, Faultprints~\cite{faultprints}, RFL~\cite{rfl}, and D3~\cite{securefl} locate the link on which protected packets are lost
+or altered; the last two target unreliable channels and path-aware networks. Verifiable network-performance measurements (VPM)~\cite{vpm} let domains publish receipts for traffic that crosses them, and FAIR~\cite{fair}
+holds ASes accountable for marked packets. Goldberg et al.~\cite{pqm} study path-quality monitoring when the path is adversarial. Path validation~\cite{opt,icing,epic,pathvalidation}
+proves which ASes a packet crossed, and recent work looks for covert detours in its timestamps~\cite{delaydetour}. We do not compete with these mechanisms, which could supply our receipts. We study what their evidence is worth if the attacker can see who asks for it.
 
-\textbf{Evidence about droppers.} Stealth probing~\cite{stealth} hides probes in encrypted traffic so that routers
-cannot treat them differently, combines vantage points, and argues that early adopters benefit at once. Goldberg et
-al.~\cite{pqm} study path-quality monitoring when the monitored path is adversarial. PAAI~\cite{paai}, verifiable
-network-performance measurements~\cite{vpm}, FAIR~\cite{fair}, Faultprints~\cite{faultprints}, and secure fault
-localization for path-aware networks~\cite{securefl} produce receipts or locate faults between networks; VPM, FAIR,
-and Faultprints discuss sparse deployment in words. Path validation~\cite{opt,icing,epic,pathvalidation} proves which
-ASes a packet crossed. We treat receipts as given and ask how much they give when only some ASes issue them, when
-malicious ones withhold them, and when probe results are mixed with ordinary traffic.
+\textbf{Attackers that avoid detection.} In a \emph{coward attack}~\cite{coward}, an attacker misbehaves only where it cannot be observed. Faultprints and D3 consider it for
+the position on the path: the attacker drops only if no honest router behind it would notice. Our attacker chooses by \emph{source} instead: it drops only from those who do not look. We include both. Selective forwarding is classic~\cite{karlof}, and treating
+packets on different paths differently evades network tomography~\cite{chiu2020,chiu2021}. Schweitzer et al.~\cite{olsr} recognize routing defenses in ad hoc networks from their traffic. Probe-response attacks locate the sensors of a
+monitoring system through its published reports~\cite{proberesponse}; convictions are the corresponding leak here. BGP hijackers can hide from public
+monitors~\cite{bgpevade}, and platforms can answer auditors differently from users~\cite{audit}. We found no earlier study of on-path attackers that infer from path choices which sources collect evidence.
 
-\textbf{Partial deployment.} The question is well studied for routing security~\cite{chan,gill,lychev,bgpisec}.
-Avramopoulos et al.~\cite{smallg} show that a few large ASes help far more than random participants, and ASPA
-studies~\cite{umeda,plaus} also favor the best-connected networks. Chen et al.~\cite{stealthyrov} show that partial route
-origin validation creates hijacks that are invisible to the victim, the closest parallel to our attacker. Real
-adoption has been measured~\cite{rovista,rodday}; Reuter et al.~\cite{reuter} show that uncontrolled observation can credit
-the wrong AS, which matches the position effect that we control for with placebo attackers.
+\textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. In energy-harvesting networks, nodes pretend to be
+harvesting while they overhear neighbors~\cite{camouflage}, and economics has studied how acting on information reveals it~\cite{acting}. We did not find the case studied here,
+where path choice itself reveals the observers and some of them therefore give up avoidance.
 
-\textbf{Attackers that discriminate.} Selective forwarding is classic~\cite{karlof}. Chiu and He~\cite{chiu2020,chiu2021}
-show that treating packets on different paths differently evades network tomography. Schweitzer et al.~\cite{olsr}
-recognize routing defenses in mobile ad hoc networks from traffic. We found no earlier study of on-path attackers
-that infer from path choices which sources collect evidence.
+\textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} and Wendlandt et al.~\cite{acr} switch paths until one works, overlays~\cite{ron} route around failures, and
+learning routes from feedback is an online shortest-path problem~\cite{talebi,zhumodiano}. Others score nodes~\cite{marti,taps} or measure path selection in SCION-like
+networks~\cite{scherrer2021,scherrer2020}.
 
-\textbf{Hidden observers.} Keeping harm away from known observers is not specific to packet dropping: Birge-Lee et al.~\cite{bgpevade} hide BGP hijacks from
-public monitors, and platforms can answer auditors differently from users~\cite{audit}. That using information too often gives it away has been modeled in
-economics~\cite{acting}. Observers that hide are known too: stealth probing~\cite{stealth} can use data packets as implicit probes, and
-in energy-harvesting networks, nodes pretend to be harvesting while they overhear neighbors~\cite{camouflage}. We did not find the case studied here, where
-path choice itself reveals the adopters and some of them therefore give up avoidance.
-
-\textbf{Reputation.} Beta reputation~\cite{beta}, credibility weighting~\cite{peertrust,buchegger}, forgetting against
-on-off behavior~\cite{trustguard}, and Sybil identities~\cite{sybil} are established. So is change detection: it has been used against
-rating attacks~\cite{quickest}, in place of forgetting in a Beta reputation system~\cite{pagehinkley}, and against malicious nodes
-in wireless mesh networks~\cite{meshcusum}. AS-CRED~\cite{ascred} scores ASes from
-BGP announcements. We use these mechanisms and do not claim them.
+\textbf{Partial deployment and reputation.} A few large ASes help routing security far more than random participants~\cite{chan,gill,lychev,bgpisec,smallg,umeda,plaus}, and
+real adoption has been measured~\cite{rovista,rodday}, although uncontrolled observation can credit the wrong AS~\cite{reuter}. Beta reputation~\cite{beta}, credibility weighting~\cite{peertrust,buchegger}, forgetting~\cite{trustguard},
+Sybil identities~\cite{sybil}, AS-level scores from BGP~\cite{ascred}, and change detection~\cite{quickest,pagehinkley,meshcusum} are established. We use such tools and do not claim them.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Model}\label{sec:model}
@@ -132,556 +102,363 @@ BGP announcements. We use these mechanisms and do not claim them.
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figs/model.pdf}
-\caption{Every source sees the same valley-free candidate paths to a destination. A non-adopter takes the shortest
-(dashed), which may cross an attacker (X); an adopter learns per-AS trust from delivery outcomes. Receipting ASes (R)
-narrow the blame for a failure to the segment between two receipts.}
+\caption{Every source sees the same valley-free candidate paths to a destination. A non-adopter prefers the shortest
+(dashed), which may cross an attacker (X). Receipting ASes (R) narrow the blame for a failure to the segment between two receipts.}
 \label{fig:model}
 \end{figure}
 
-\textbf{Topology and paths} (Fig.~\ref{fig:model}). We use the CAIDA AS relationships (serial-2,
-2026-11-01)~\cite{caida}. The default topology keeps the Tier-1 clique as core, the 300 other ASes with the most
+\textbf{Topology and paths} (Fig.~\ref{fig:model}). We use the CAIDA AS relationships (serial-2, 2026-11-01)~\cite{caida}. The default topology keeps the Tier-1 clique as core, the 300 other ASes with the most
 direct customers, and 1,000 random stubs that buy transit from a kept AS. Paths follow simplified SCION beaconing: up-segments of at most four
 hops are joined through a core AS, a core link, a shared AS, or a peering link. A source gets the $K = 8$ shortest
-valley-free candidates per destination. Section~\ref{sec:more} repeats key experiments on all 81,130 ASes.
+valley-free candidates per destination. Section~\ref{sec:robust} adds snapshots from 2021 and 2024 and all 81,130 ASes.
 
-\textbf{Traffic.} 150 sources, never attackers, send 300 flows per epoch in total to random destinations for 30 epochs, of which
-the first 10 are warm-up and not measured. Each directed link loses a packet with a fixed probability between
-0.1 and 1\,\%.
+\textbf{Traffic.} 150 sources, never attackers, send 900 flows per epoch in total, each source to ten fixed destinations, for 30 epochs, of which the first 10 are not measured. Each
+link loses a packet with a fixed probability between 0.1 and 1\,\%.
 
-\textbf{Adopters.} A fraction $f$ of the sources adopts. An adopter keeps a Beta$(\alpha_a, \beta_a)$ score per
-AS $a$, starting at Beta$(1,1)$, with trust $t_a = \alpha_a/(\alpha_a+\beta_a)$. A delivered flow adds one success to
-every intermediate AS; a failed flow spreads one unit of blame over the suspects. The adopter picks the candidate
-that minimizes $|p| + \lambda \sum_{a \in p} -\log t_a$ with $\lambda = 5$. Evidence is \emph{local} to each adopter
-unless stated, or \emph{shared} among adopters.
+\textbf{Ordinary sources} are not perfectly regular. Each has its own rate of leaving the shortest candidate for reasons unrelated to security. The rates follow a Beta
+distribution with mean 0.2 in which many sources almost never deviate and some do so often, each towards a preferred candidate per destination. After a failed flow, the next flow takes a random candidate with probability 0.2.
 
-\textbf{Receipts.} A receipting AS confirms, unforgeably, that it received a packet. Without receipts, all
-intermediates of a failed flow are suspects. With them, the suspects are the ASes between the last one that confirmed
-and the next receipting AS.
+\textbf{Adopters.} Half of the sources adopt unless stated. An \emph{active} adopter keeps a Beta score per AS, starting at Beta$(1,1)$ with mean $t_a$, credits every AS on the path of a delivered flow, spreads one unit of
+blame over the suspects of a failed one, and picks the candidate that minimizes $|p| + 5 \sum_{a \in p} -\log t_a$. A \emph{silent} adopter chooses paths exactly
+like an ordinary source and records outcomes. Alternatively, an active adopter adds a \emph{disguised probe} to half of its flows: a packet that an attacker cannot link to the adopter, for example
+sent from another address.
 
-\textbf{Conviction.} Adopters pool their receipt evidence. An AS is convicted when its failure share reaches
-$\tau$ ($0.5$ unless stated) after at least 20 observations, and a convicted attacker stops dropping. This assumes
-that operators or neighbors act on the evidence, so the results bound what accountability can achieve.
+\textbf{Receipts.} A receipting AS confirms, unforgeably, that it received a packet; by default the 5\,\% of ASes with the highest customer degree do so. The suspects of a failed flow are the ASes between the last one that confirmed and the next receipting
+AS, including the first receipting AS that stays silent. Without receipts, all intermediate ASes are suspects. We assume that receipts are issued for all packets, or for a random sample, and published such that nobody learns who reads them. Section~\ref{sec:leaks} shows
+that this assumption is essential.
 
-\textbf{Disguised probes.} With probability $p$ per flow, an adopter also sends a probe that the attacker cannot tell
-from a non-adopter's packet, for example from an address not linked to the adopter. Probe results are either
-\emph{pooled} with ordinary evidence or \emph{judged apart} in their own table.
+\textbf{Conviction.} Evidence from silent flows and probes is pooled, apart from the active adopters' ordinary evidence (Section~\ref{sec:params}). An AS is convicted when its failure share reaches $\tau = 0.2$ after at least 20 observations. A convicted attacker stops dropping, which assumes that somebody acts on the evidence; Section~\ref{sec:robust} relaxes this.
 
-\textbf{Attackers.} A share $m \in \{5, 10\}\,\%$ of the non-core transit ASes (14 or 27--28) is malicious, at the highest customer
-degrees unless stated, and drops chosen packets with probability $d = 0.8$ unless stated. \emph{Always} drops from
-everybody. \emph{Adopter-aware} knows the adopters and drops only from the others. \emph{Infer} knows
-nobody's status: colluding attackers watch until epoch 10, count for each source the flows that cross them and the
-share not on the shortest candidate, and flag a source as adopter when it deviated and that share
-exceeds $\theta$. From then on they drop only from unflagged sources and keep updating the flags. This attacker must
-see source, destination, and path, and be able to compute the shortest candidate. A malicious receipting AS may also \emph{withhold} the
-receipt for each packet it drops. A \emph{placebo} set has the same positions and never drops. AS identities are certified.
+\textbf{Attackers.} A share $m \in \{5, 10\}\,\%$ of the non-core transit ASes (14 or about 28) is malicious and colludes. It is drawn with probability proportional to customer degree, or, as a worst
+case, consists of the ASes with the highest degrees. Attackers forward everything for ten epochs, which builds a good record, and then drop chosen packets with probability $d = 0.8$.
+\begin{itemize}
+\item \emph{Always} drops from every source.
+\item \emph{Infer} spares observers. It spares every packet that is marked and every source that has sent one. Otherwise it judges by path choice: it counts, for each source, the flows that cross the attackers and
+the share not on the shortest candidate, and spares the source while that share exceeds $\theta$. We use $\theta = 0.3$, where ordinary sources are hurt more than at $\theta = 0$, unless stated.
+\item \emph{Trained} replaces the rule by a classifier (Section~\ref{sec:robust}).
+\item \emph{Coward} drops only if no receipting AS follows on the path, in addition to the choice above.
+\end{itemize}
+Malicious receipting ASes withhold the receipt for each packet they drop. The attackers know the defense, all parameters, and the receipting ASes, but not who is silent.
 
-\textbf{Metrics.} \emph{Delivery} is the fraction of measured flows delivered, for adopters and non-adopters
-separately. \emph{Localization} is the AUC with which adopters' combined scores rank attackers below honest transit ASes.
-High-degree ASes collect more evidence, which moves their posterior mean, so an attacker at the top that never drops
-has an AUC of about 0.20, not 0.5. Every AUC must be read against that placebo.
+\textbf{Metrics.} We report delivery for adopters and for the others separately, and the numbers of attackers and of honest ASes convicted per run.
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{What Adopters' Evidence Can Show}\label{sec:theory}
+\section{Theory}\label{sec:theory}
 
-Compare two worlds that differ only in whether AS $x$ is malicious ($M$) or honest ($H$). An honest AS loses a
-packet with probability $q_0$; the attacker loses a packet that it takes for a non-adopter's with probability
-$q_1 = q_0 + (1-q_0)d$ and any other like an honest AS. Adopters choose paths by any rule based on past evidence. The
-tools used below are standard; what is specific is their application to evidence from a partly deployed defense.
+\subsection{Observed Observers Learn Nothing}
+
+Compare two worlds that differ only in whether AS $x$ is malicious or honest. An honest AS loses a packet with probability $q_0$; the attacker loses an ordinary source's packet with probability
+$q_1 = q_0 + (1-q_0)d$ and treats any other like an honest AS. Observers choose paths by any rule based on past evidence.
 
 \begin{theorem}\label{thm:limit}
-(i) If the attacker recognizes every adopter packet, every test on the adopters' evidence has equal true- and
-false-positive rates, for any number of flows. (ii) If it mistakes each evidence packet for a non-adopter's
-independently with probability $\varepsilon$, then even with receipts that expose each drop, every test satisfies
+(i) If the attacker recognizes every packet of the observers, every test on their evidence has equal true- and
+false-positive rates, for any number of flows. (ii) If it mistakes each evidence packet for an ordinary one independently with probability $\varepsilon$, then even with receipts that expose each drop, every test satisfies
 \begin{equation}
 \mathrm{FPR} + \mathrm{FNR} \ge \tfrac12 \exp\left(-\mathrm{E}_H[N]\, k_\varepsilon\right),
 \end{equation}
-where $N$ is the number of evidence packets that cross $x$ and
+where $N$ is the number of evidence packets that cross $x$, the expectation is for an honest $x$, and
 $k_\varepsilon = \mathrm{KL}(\mathrm{Ber}(q_0)\,\|\,\mathrm{Ber}(q_0+\varepsilon(q_1-q_0)))$.
 \end{theorem}
 \begin{IEEEproof}
 (i) By induction over flows. Equal histories give the same distribution of path choices, and the outcome depends on
-$x$ only through its treatment of an adopter's packet, which is honest in both worlds. A test is a function of the
+$x$ only through its treatment of an observer's packet, which is honest in both worlds. A test is a function of the
 history. (ii) Each packet that crosses $x$ carries one Bernoulli outcome, and adaptive choices have the same
 conditional law in both worlds, so the KL divergence of the histories is $\mathrm{E}_H[N]\,k_\varepsilon$ by the chain
 rule. The Bretagnolle--Huber inequality~\cite{bandits} gives the bound.
 \end{IEEEproof}
 
-Part (i) is simple but has a practical reading: more adopters, more traffic, or better statistics cannot replace
-packets that the attacker mistakes for a non-adopter's. Part (ii) prices them. With $q_0 = 0.01$ and $d = 0.8$, an error sum
-of 0.1 needs at least 27 packets at $x$ for $\varepsilon = 0.1$, 760 for $\varepsilon = 0.01$, and 53,000 for
-$\varepsilon = 0.001$. The theorem assumes that adopters' evidence does not depend on the fate of other sources'
-packets; shared queues or complaints by non-adopters would provide such a dependence.
+The theorem does not depend on the mechanism. More users, more traffic, stronger cryptography, or better statistics cannot replace
+packets that the attacker takes for ordinary ones. Part (ii) prices those packets: with $q_0 = 0.01$ and $d = 0.8$, an error sum
+of 0.1 needs at least 27 packets at $x$ for $\varepsilon = 0.1$ and 53,000 for $\varepsilon = 0.001$.
+
+Acting on evidence is one way to be recognized. If ordinary sources never left the shortest candidate, one deviation would identify an active adopter without error, and an adopter that deviates with probability $r$ per flow would give a sparing attacker only $(1-r)/r$ flows of evidence on average. With irregular ordinary sources the
+signal is weaker but does not vanish (Section~\ref{sec:leaks}).
+
+\subsection{Silent Observers Cannot Be Singled Out}
+
+\begin{theorem}[Silent adopters]\label{thm:silent}
+Let $n$ sources choose paths by the same rule, and let $S$ be a uniformly random set of $k$ of them, unknown to the attacker. For any
+attacker strategy, let $h_i \in [0,1]$ be the mean harm that source $i$ suffers per packet before evidence of $S$ is acted upon, and $\bar h$ the mean over all $n$. Then
+$\mathrm{E}[\bar h_S] = \bar h$ and $\Pr(\bar h_S \le \bar h - t) \le e^{-2kt^2}$, given all $h_i$.
+\end{theorem}
+\begin{IEEEproof}
+Traffic, path choices, and harm do not depend on $S$ until its evidence is used, so $S$ is uniform given all $h_i$. Then $\bar h_S$ is the
+mean of a sample without replacement from fixed numbers in $[0,1]$, to which Hoeffding's inequality applies~\cite{hoeffding}.
+\end{IEEEproof}
+
+No classifier helps the attacker, since there is nothing to learn. The proof uses little, so it extends to cases that the simulations leave out.
+
+\begin{corollary}[Other harm]\label{cor:harm}
+Theorem~\ref{thm:silent} holds if harm means that a packet is lost, altered, or later than a deadline, or any weighted mix of these with values in $[0,1]$.
+\end{corollary}
+Silent adopters thus measure delay and modification without bias. To locate the AS, receipts must show the harm: a receipt that covers a hash of the packet turns an altered packet into a missing receipt, and a signed time turns delay into
+a late one. An AS can lie about its time only between the times signed by its receipting neighbors, so delay is attributed to a segment, as loss is.
+
+\begin{corollary}[Exposure]\label{cor:exposed}
+If the attacker knows a subset $E$ of $S$ and nothing else about $S$, Theorem~\ref{thm:silent} holds for $S \setminus E$ among the other $n-|E|$ sources, with $k-|E|$ for $k$.
+\end{corollary}
+Given $E$, the rest of $S$ is uniform among the remaining sources. Exposure therefore costs evidence in proportion and no more. If the exposed members' clean evidence is pooled with the rest, a failure share $q$ falls to about
+$(1-|E|/k)\,q$. With $q \approx 0.8$ and $\tau = 0.2$, more than three quarters of the silent adopters must be known before the attacker escapes.
+
+\begin{corollary}[Infiltration]\label{cor:sybil}
+If the attacker controls $c$ of the $n$ sources from which $S$ is drawn, it obtains $kc/n$ places on average, and if members do not know each other, these reveal only themselves.
+\end{corollary}
+Corollary~\ref{cor:exposed} then applies with the infiltrators as $E$. What must be limited is $c/n$. Addresses and accounts cost nothing, so $S$ must be drawn among certified ASes, with one place each. Infiltrators can also lie; Section~\ref{sec:liars} tests this.
+
+\textbf{Convictions leak little.} The attackers see who is convicted and when, and this depends on $S$. Suppose that at most $M$ ASes can be convicted, each once, at one of $R$ instants or never. Then there are at most
+$L = (R+1)^M$ conviction records. Fix all other randomness: whatever the attackers do is a function of the record, so everything they see carries at most $\log_2 L$ bits about $S$, and the probability that they name all $k$
+members is at most $L/\binom{n}{k}$. To learn more, they must lose more ASes. The bound is empty for attackers with very many disposable ASes.
+
+\subsection{Mixing Evidence Hides the Attack}
 
 \begin{proposition}[Dilution]\label{prop:dilution}
-Let an adopter send one ordinary flow, which the attacker spares, and $p$ disguised probes through $x$, and let $s$ be
-the share of blame for a failed probe that lands on $x$. Ignoring link loss, the pooled failure share tends to
+Let an adopter send one recognized flow, which the attacker spares, and $p$ unrecognized packets through $x$, and let $s$ be
+the share of blame for a failure that lands on $x$. Ignoring link loss, the pooled failure share tends to
 $p d s / (1 + p(1-d) + p d s)$, which reaches $\tau$ at
 \begin{equation}
 p^* = \frac{\tau}{d s (1-\tau) - \tau (1-d)}
 \end{equation}
 and never if the denominator is not positive. Judged apart, it tends to $ds/(1-d+ds)$ for every $p > 0$.
 \end{proposition}
-
-\begin{proposition}[Safe drop rate]\label{prop:safe}
-With evidence that is not diluted, an attacker stays below $\tau$ in the long run exactly if
-$d < d^* = \tau/(\tau + s(1-\tau))$.
-\end{proposition}
-
-\begin{proposition}[Quiet phase]\label{prop:quiet}
-If $x$ forwards everything for $n_0$ epochs and then drops at rate $d > \tau$, with equal traffic per epoch and perfect
-attribution, its cumulative failure share after $T$ further epochs is $dT/(n_0+T)$ and reaches $\tau$ at $T = n_0
-\tau/(d-\tau)$.
-\end{proposition}
-
-Propositions~\ref{prop:dilution} and~\ref{prop:safe} follow from the law of large numbers, Proposition~\ref{prop:quiet} directly from the counts. With perfect attribution ($s = 1$), $d^* = \tau$. Whatever moves blame
-to other ASes raises $d^*$: if the attacker shares it with one neighbor ($s = 1/2$), $d^*$ rises from 0.5 to 0.67 for
-$\tau = 0.5$ and from 0.2 to 0.33 for $\tau = 0.2$. Propositions~\ref{prop:dilution} and~\ref{prop:safe} are long-run statements; a test repeated on few
-observations also convicts below $d^*$ by chance.
-
-
-\textbf{Acting reveals, watching does not.} Non-adopters never leave the shortest candidate, so one deviation identifies an adopter without error.
-An adopter that deviates with probability $r$ per flow gives an attacker that spares marked sources on average only $(1-r)/r$ flows of evidence. Mixing in
-shortest-path flows thus only postpones the mark. The alternative is to split the roles. \emph{Silent} adopters choose paths by the non-adopters'
-rule and only record.
-
-\begin{theorem}[Silent adopters]\label{thm:silent}
-Let $n$ sources choose paths by the same rule, and let $S$ be a uniformly random set of $k$ of them, unknown to the attacker. For any
-attacker strategy, let $h_i$ be the drop rate that source $i$ suffers before evidence of $S$ is acted upon, and $\bar h$ the mean over all $n$. Then
-$\mathrm{E}[\bar h_S] = \bar h$ and $\Pr(\bar h_S \le \bar h - t) \le e^{-2kt^2}$, given all $h_i$.
-\end{theorem}
-\begin{IEEEproof}
-Traffic, path choices, and drops do not depend on $S$ until its evidence is used, so $S$ is uniform given all $h_i$. Then $\bar h_S$ is the
-mean of a sample without replacement from fixed numbers in $[0,1]$, to which Hoeffding's inequality applies~\cite{hoeffding}.
-\end{IEEEproof}
-
-No classifier helps the attacker here, since there is nothing to learn. The price is that silent adopters are harmed like
-non-adopters, and the set must stay secret and random.
+This follows from the law of large numbers. Evidence from packets that look ordinary must therefore be judged apart from the rest.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Methodology}\label{sec:method}
 
 Each cell runs 30 seeds. A seed fixes topology sample, attackers, sources, adopters, and traffic, so arms with the same
-seed differ only in the treatment. We report mean paired differences, with 95\,\% $t$-intervals where useful, and test with a two-sided sign-flip
-randomization test. $p$-values are Holm-adjusted within each hypothesis family, and \emph{significant} means
-adjusted $p < 0.05$. Hypotheses, cells, and decision rules were committed to the repository before each grid ran.
-Three points limit this claim. The inferring attacker had an exploratory pilot, so its grid is a
-confirmation on new seeds, not a blind test. Judging probes apart was found in an exploratory analysis and then
-confirmed on new seeds. The receipt-placement grid uses $d = 0.2$ instead of the registered $0.8$, where localization was saturated.
+seed differ only in the treatment. We report means and mean paired differences and test with a two-sided sign-flip
+randomization test. $p$-values are Holm-adjusted within each hypothesis family, and \emph{significant} means adjusted $p < 0.05$. Hypotheses, cells, and seeds were committed to the
+repository before each grid ran. One amendment was made after a test run on a separate seed and before the grid: the comparison was repeated with highest-degree attackers.
 
-The main grids are path switching (3,240 runs), inferring attackers and the related questions of
-Sections~\ref{sec:infer}--\ref{sec:more} (4,620 runs, seeds 61--90), combined attacks (3,480 runs, seeds 91--120), two
-follow-ups on the quiet phase (780 runs, seeds 121--150) and on change detection (2,040 runs, seeds 151--180), and silent adopters (4,320 runs, seeds
-181--210, plus 360 exploratory runs). An
-earlier set of 16,110 runs covers adoption levels, receipt placement, baselines, and the full graph. Eighty-one unit tests
-cover path construction, blame, determinism, and attacker behavior. Without attackers, simulated delivery matches the
-analytic value (0.9833 vs.\ 0.9826), and the bound of Theorem~\ref{thm:limit} was checked against exact binomial tests.
+\textbf{Compared systems.} We model the approaches of published systems, not their code, and give each the benefit of the doubt: keys exist, every destination cooperates, and all use the same conviction rule.
+\begin{itemize}
+\item \emph{Path switching}~\cite{acr,fbr}: a score per path, up to three attempts, no conviction.
+\item \emph{Stealth probing} with the tomography that its authors propose~\cite{stealth}: adopters' packets travel in tunnels, which others can recognize but not look into, and the smallest set of ASes that explains the faulty paths is named.
+\item \emph{Source-requested localization}, as in Faultprints~\cite{faultprints} and D3~\cite{securefl}: each adopter packet carries a request that receipting ASes must see. Receipts come from the top 5\,\% or from all ASes.
+\item \emph{Transit receipts only}, in the manner of VPM~\cite{vpm}: no adopters; receipting ASes report on all packets, and the segments between them are judged. Unlike VPM, we pool these receipts across domains.
+\item \emph{Ours}: half of the adopters silent and the rest active; disguised probes; or silent adopters together with transit receipts.
+\end{itemize}
+
+The new grids comprise 12,780 runs on seeds 211--300. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
+deniable path choice and on convictions as a leak (Section~\ref{sec:leaks}) also use this earlier setting. Unit
+tests cover path construction, blame, determinism, attacker behavior, and each new mechanism. Without attackers, simulated delivery matches the analytic value (0.9833 vs.\ 0.9826).
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Results}\label{sec:results}
 
-\subsection{Is Per-AS Trust Better Than Switching Paths?}\label{sec:switch}
+\subsection{Published Approaches Against Attackers That Avoid Observers}\label{sec:systems}
 
-Earlier systems switch paths without scoring ASes~\cite{fbr,acr}. We compare per-AS trust with two abstractions of that
-idea: \emph{sticky} prefers paths that have not failed since they last worked, and \emph{path score} uses the same
-Beta score and cost as trust, but one score per path. All sources adopt. We vary the number $D$ of
-fixed destinations per source and the number $r$ of attempts per flow. The rule set in advance was: if trust does not lead
-by at least 0.01 with $r = 3$ and repeated destinations, it does not improve delivery.
-
-\begin{table}[t]
+\begin{table*}[t]
 \centering
-\caption{Delivery by path chooser, top-degree attackers, full adoption, 30 seeds. $D$: destinations per source (unif.: all ASes); $r$:
-attempts per flow.}
-\label{tab:switch}
-% source: results/stats_switch.md, descriptive tables
-\begin{tabular}{@{}llccccc@{}}
+\caption{Systems against attackers that drop from every source and attackers that spare observers (infer, $\theta = 0.3$); $m = 10\,\%$ (about 28 attackers), 30 seeds.
+True/false: attackers/honest ASes convicted per run. Without attackers, delivery is about 0.98.}
+\label{tab:systems}
+% source: results/stats_realism.md, written by make_tables.py
+\begin{tabular}{@{}lcccccccc@{}}
 \toprule
-$m$ & $D$, $r$ & shortest & sticky & path score & trust & oracle \\
+ & \multicolumn{3}{c}{attackers drop from everybody} & \multicolumn{5}{c}{attackers spare observers} \\
+ & & & others' & & & others' & adopters' & all \\
+system & true & false & delivery & true & false & delivery & delivery & sources \\
 \midrule
-5\,\% & unif., 1 & 0.794 & 0.795 & 0.795 & 0.829 & 0.849 \\
- & 3, 1 & 0.797 & 0.842 & 0.846 & 0.836 & 0.849 \\
- & 10, 3 & 0.898 & 0.903 & 0.905 & 0.906 & 0.906 \\
- & 3, 3 & 0.899 & 0.905 & 0.907 & 0.907 & 0.906 \\
+\multicolumn{9}{@{}l}{\emph{Attackers drawn in proportion to customer degree}} \\
+none & 0.0 & 0.0 & 0.799 & 0.0 & 0.0 & 0.851 & --- & 0.851 \\
+path switching~\cite{acr} & 0.0 & 0.0 & 0.800 & 0.0 & 0.0 & 0.853 & 0.916 & 0.885 \\
+stealth probing~\cite{stealth} & 3.3 & 1.2 & 0.805 & 0.0 & 0.0 & 0.852 & 0.982 & 0.917 \\
+requested, top 5\,\% & 16.7 & 0.2 & 0.906 & 0.0 & 0.0 & 0.853 & 0.982 & 0.917 \\
+requested, all ASes~\cite{faultprints,securefl} & 16.7 & 0.1 & 0.907 & 0.0 & 0.0 & 0.853 & 0.982 & 0.917 \\
+transit receipts only~\cite{vpm} & 9.1 & 0.3 & 0.861 & 5.4 & 0.3 & 0.874 & --- & 0.874 \\
+silent adopters (ours) & 15.6 & 0.4 & 0.906 & 12.5 & 0.4 & 0.912 & 0.930 & 0.921 \\
+disguised probes (ours) & 16.6 & 0.3 & 0.908 & 15.1 & 0.2 & 0.924 & 0.941 & 0.932 \\
+silent + transit (ours) & 16.8 & 0.3 & 0.906 & 13.3 & 0.4 & 0.907 & 0.928 & 0.918 \\
 \midrule
-10\,\% & unif., 1 & 0.687 & 0.688 & 0.688 & 0.728 & 0.752 \\
- & 3, 1 & 0.688 & 0.745 & 0.751 & 0.737 & 0.753 \\
- & 10, 3 & 0.822 & 0.829 & 0.830 & 0.832 & 0.832 \\
- & 3, 3 & 0.825 & 0.831 & 0.835 & 0.837 & 0.834 \\
+\multicolumn{9}{@{}l}{\emph{Attackers at the highest degrees}} \\
+none & 0.0 & 0.0 & 0.678 & 0.0 & 0.0 & 0.767 & --- & 0.767 \\
+path switching~\cite{acr} & 0.0 & 0.0 & 0.670 & 0.0 & 0.0 & 0.761 & 0.843 & 0.802 \\
+stealth probing~\cite{stealth} & 2.6 & 3.6 & 0.673 & 0.0 & 0.0 & 0.763 & 0.982 & 0.873 \\
+requested, top 5\,\% & 21.9 & 0.2 & 0.869 & 0.0 & 0.0 & 0.761 & 0.982 & 0.872 \\
+requested, all ASes~\cite{faultprints,securefl} & 22.0 & 0.2 & 0.869 & 0.0 & 0.0 & 0.762 & 0.982 & 0.872 \\
+transit receipts only~\cite{vpm} & 18.0 & 0.2 & 0.793 & 9.6 & 0.2 & 0.805 & --- & 0.805 \\
+silent adopters (ours) & 22.1 & 0.2 & 0.877 & 18.5 & 0.2 & 0.873 & 0.907 & 0.890 \\
+disguised probes (ours) & 21.9 & 0.3 & 0.875 & 21.1 & 0.4 & 0.898 & 0.925 & 0.911 \\
+silent + transit (ours) & 23.5 & 0.2 & 0.874 & 19.1 & 0.5 & 0.864 & 0.902 & 0.883 \\
 \bottomrule
 \end{tabular}
-\end{table}
+\end{table*}
 
-Table~\ref{tab:switch} shows that the rule was triggered. With uniform destinations and one attempt, a path is almost never seen twice,
-path-level memory cannot learn, and trust leads by +0.034 and +0.040. With three destinations per source, that lead is
-gone and path scoring is ahead in the means. With three attempts and repeated destinations, trust leads path
-scoring by at most +0.0025 and sticky by at most +0.0066. Trust uses slightly shorter paths in the repeated-destination
-cells (3.24--3.27 vs.\ 3.36--3.52 hops).
+Table~\ref{tab:systems} contains the main result. If attackers drop from everybody, source-requested localization works well and is on a par with our approach. If attackers spare the observers, it convicts nobody, and neither does stealth
+probing. The other sources then receive 0.853, as without any defense (0.851), while adopters receive 0.982 and see a healthy network. This is
+Theorem~\ref{thm:limit}(i) in practice. Receipts from all ASes instead of 5\,\% change nothing.
 
-Per-AS trust is thus not a better way to deliver one's own packets unless destinations are rarely repeated. What a
-path score cannot give is evidence against a named AS. The rest of the paper concerns that evidence, because
-it is what can lead to an attacker being removed and is the main way in which adopters can help
-sources that did not adopt. For reference, against always-dropping top-degree attackers, with one attempt and uniform destinations, adopters
-deliver +0.03 to +0.08 more than non-adopters at adoption levels from 10 to 75\,\%; with 2--5\,\% randomly placed
-attackers, the gain is at most +0.012 and not significant.
+Silent adopters convict 12.5 of the attackers and raise the others' delivery to 0.912. This exceeds requested localization by +0.031 at $m = 5\,\%$ and +0.060 at 10\,\%, and with highest-degree attackers by
++0.074 and +0.111. The differences to stealth probing are almost the same. All are significant. They recover about half of the loss that the attack causes; the rest comes from the epochs before conviction and from attackers that are never convicted.
 
-\subsection{Attackers That Infer Who Adopted}\label{sec:infer}
+\textbf{Receipts without observers} are the strongest alternative, because they cover all traffic and need no adopters. They convict 5.4 attackers, but trail silent adopters by 0.017 and 0.038 (0.042 and 0.068 with highest-degree
+attackers). They miss attackers behind the last receipting AS. A coward exploits this and lowers their convictions by 1.3 and 2.5 (3.0 and 3.7). Adding silent adopters to them helps against always-dropping cowards by +0.009 and +0.021 (+0.017 and
++0.032). All significant. The converse does not hold: adding transit receipts to silent adopters raises convictions slightly but not delivery.
 
-An adopter-aware attacker drops only non-adopters' packets. In simulation it is indistinguishable from the placebo, as
-Theorem~\ref{thm:limit}(i) says it must be: the paired AUC difference is $-0.0001 \pm 0.0068$ at $m = 5\,\%$ and
-$-0.0045 \pm 0.0055$ at 10\,\%, inside the registered margin of $\pm 0.05$. Non-adopters lose as much as under
-an attacker that drops from everybody (0.80 and 0.70 delivery), while adopters see 0.98 and would certify the
-attackers as honest.
+\textbf{Disguised probes} do better than silent adopters, 0.924 against 0.912, if they cannot be linked to their sender. They need extra packets and a second identity.
 
-This attacker knows the adopters. Table~\ref{tab:infer} shows one that does not. At $\theta = 0$, a single deviation from the
-shortest candidate marks a source as adopter. The attackers then flag 70--82\,\% of the adopters and none of the
-non-adopters, who never deviate. Localization falls from 0.98 to 0.54 and from 0.97 to 0.43. The attackers are not invisible, since the
-placebo has 0.20, but localization loses more than half of the distance between always-dropping and placebo.
+At $\theta = 0$, attackers spare more than half of the ordinary sources too, since these also deviate at times. The damage without defense is then small (0.963), and silent adopters convict only 5.2 of the attackers. An
+attacker that wants to be safe from observers must forgo most of its effect.
+
+\subsection{Three Leaks}\label{sec:leaks}
+
+\textbf{Marked packets.} Table~\ref{tab:receipts} varies who can see that a receipt is wanted. If silent adopters request receipts in the packet, they are marked, and convictions fall from 6.7 and 12.5 to zero. Having no receipts at all is far better than
+asking for them: 6.1 and 11.4 convictions, although more honest ASes are convicted. Receipts for a random half of all packets keep about 70\,\% of the convictions, and for a tenth about a quarter. All registered differences are significant. The design rule is simple:
+\emph{receipts for everybody, for a random sample, or for nobody, but never on request}.
 
 \begin{table}[t]
 \centering
-\caption{Attackers that infer adopters, without and with bluffing by non-adopters (20\,\% of their flows on random
-candidates). $f = 0.5$, 30 seeds.}
-\label{tab:infer}
-% source: results/stats_ideas.md, H-E1
+\caption{Silent adopters by the way receipts are issued; attackers spare observers. Convictions per run and others' delivery.}
+\label{tab:receipts}
+% source: results/stats_realism.md, receipt modes, infer 0.3
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
  & \multicolumn{3}{c}{$m = 5\,\%$} & \multicolumn{3}{c}{$m = 10\,\%$} \\
- & & \multicolumn{2}{c}{non-adopters} & & \multicolumn{2}{c}{non-adopters} \\
-attacker & AUC & none & bluff & AUC & none & bluff \\
+receipts & true & false & others & true & false & others \\
 \midrule
-infer, $\theta = 0$ & 0.54 & 0.803 & 0.962 & 0.43 & 0.699 & 0.966 \\
-infer, $\theta = 0.15$ & 0.73 & 0.800 & 0.919 & 0.70 & 0.701 & 0.884 \\
-infer, $\theta = 0.3$ & 0.90 & 0.802 & 0.832 & 0.88 & 0.701 & 0.739 \\
-infer, $\theta = 0.5$ & 0.97 & 0.801 & 0.797 & 0.96 & 0.700 & 0.693 \\
-always & 0.98 & 0.801 & 0.790 & 0.97 & 0.702 & 0.686 \\
-placebo & 0.20 & 0.982 & --- & 0.20 & 0.982 & --- \\
+all packets & 6.7 & 0.07 & 0.939 & 12.5 & 0.37 & 0.912 \\
+random 50\,\% & 4.9 & 0.07 & 0.937 & 9.0 & 0.17 & 0.901 \\
+random 10\,\% & 1.7 & 0.03 & 0.918 & 3.0 & 0.07 & 0.869 \\
+none issued & 6.1 & 0.27 & 0.933 & 11.4 & 0.77 & 0.897 \\
+on request & 0.0 & 0.00 & 0.906 & 0.0 & 0.00 & 0.852 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\textbf{Bluffing.} Since the flag rests on path choice, non-adopters can blur it by sending some flows on a random
-candidate. This works against the threshold rule tested here, but not against a trained attacker (Section~\ref{sec:silent}). At a rate of 20\,\%, attackers with $\theta = 0$ also flag 89--96\,\% of the non-adopters and spare them, and non-adopters'
-delivery rises by +0.159 and +0.267. The attacker can answer with a higher threshold, but it then also drops the
-packets of adopters who deviate rarely and becomes visible: at $\theta = 0.5$, AUC is 0.97 and 0.96. Fig.~\ref{fig:infer} shows this trade. Bluffing is not free. It
-costs non-adopters 0.004--0.007 at $\theta = 0.5$ and 0.012--0.016 against attackers that ignore adoption, because
-random candidates are longer and may cross attackers. It also asks something of sources that have not adopted, for example a
-default setting in the path library.
+\textbf{Path choice.} If ordinary sources always take the shortest candidate, one deviation gives an adopter away. In our earlier grids, this lowered the AUC with which active adopters locate attackers from 0.98 to 0.54 at $m = 5\,\%$. Irregular
+ordinary sources blur the signal but do not remove it: a trained attacker still spares 48\,\% of the active adopters and 21\,\% of the others at $m = 5\,\%$, and 67\,\% and 22\,\% at 10\,\% (significant).
 
-\begin{figure}[t]
+Could an adopter act only as much as is deniable? If ordinary sources take a random candidate with probability 0.2, limiting each path choice to odds of $e^\epsilon$, as in randomized response, allows an adopter to act on 1.7, 4.4, and 16\,\% of its
+flows for $\epsilon = 0.5$, 1, and 2. Even at $\epsilon = 2$, its delivery rises by only 0.017 and 0.024 compared with full silence. Deniable action is close to no action.
+
+\textbf{Convictions.} We built attackers that treat convictions as test results and infer from them, by Monte Carlo sampling over all candidate sets, who is silent. They do learn: the AUC with which they rank silent adopters above others is 0.66 and
+0.70, against 0.5 for guessing (significant). But this changes the others' delivery by only $+0.000 \pm 0.002$ and $-0.000 \pm 0.003$, probably because the knowledge arrives only with the convictions that provide it. Judging evidence in batches of ten epochs lowers the AUC by 0.07 and
+0.05 and costs 0.034 and 0.046 of delivery, since attackers stay longer. Hiding convictions is therefore not worth its price here. Three registered predictions failed: attackers that test by dropping from only half of the sources learn less, not more; a quorum of five reporters does not lower the AUC significantly; and
+the leak does no measurable harm.
+
+\subsection{Robustness}\label{sec:robust}
+
+\begin{table}[t]
 \centering
-\includegraphics[width=\columnwidth]{figs/infer.pdf}
-\caption{Each point is one attacker, from $\theta = 0$ (left) to always-dropping (right). Without bluffing, hiding costs the
-attacker nothing; with bluffing, a threshold rule can hide or do harm, not both. Dotted: placebo. 95\,\% CIs.}
-\label{fig:infer}
-\end{figure}
+\caption{One change at a time; $m = 5\,\%$ (14 attackers), attackers spare observers. Others' delivery without defense and with silent adopters or probes; convictions per run.}
+\label{tab:robust}
+% source: results/stats_realism.md, written by make_tables.py
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & none & \multicolumn{3}{c}{silent adopters} & \multicolumn{2}{c}{probes} \\
+change & others & others & true & false & others & true \\
+\midrule
+base case & 0.907 & 0.939 & 6.7 & 0.07 & 0.950 & 8.0 \\
+non-adopters never deviate & 0.885 & 0.937 & 7.3 & 0.10 & 0.939 & 7.8 \\
+non-adopters deviate often & 0.939 & 0.951 & 5.1 & 0.03 & 0.961 & 8.0 \\
+bursts of congestion & 0.878 & 0.912 & 7.0 & 0.30 & 0.921 & 8.1 \\
+links fail & 0.907 & 0.943 & 7.2 & 0.03 & 0.950 & 8.1 \\
+convictions expire & 0.907 & 0.926 & 6.8 & 0.10 & 0.933 & 8.0 \\
+half of convictions ignored & 0.907 & 0.919 & 6.8 & 0.20 & 0.926 & 7.9 \\
+25\,\% of silent known & 0.907 & 0.935 & 6.1 & 0.00 & --- & --- \\
+50\,\% of silent known & 0.907 & 0.931 & 5.0 & 0.03 & --- & --- \\
+highest-degree attackers & 0.847 & 0.921 & 9.9 & 0.23 & 0.936 & 11.0 \\
+topology of 2021 & 0.903 & 0.942 & 6.3 & 0.07 & 0.954 & 7.9 \\
+topology of 2024 & 0.906 & 0.945 & 6.7 & 0.17 & 0.952 & 7.8 \\
+all 81,130 ASes & 0.951 & 0.962 & 2.3 & 0.17 & 0.965 & 2.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-\subsection{How Many Probes? The Dilution Law}\label{sec:dilution}
+\textbf{Conditions.} Table~\ref{tab:robust} changes one assumption at a time. In every row, silent adopters improve the others' delivery. Bursts, in which 5\,\% of the ASes lose a fifth of their packets for an epoch, raise false convictions from 0.07 to 0.30 per run; the registered increase is not significant
+($p = 0.09$), but we would not rule it out. If convicted attackers return after five epochs with a clean record, the others lose 0.013, and if half of the convictions are ignored, 0.020. Both are significant and leave a gain over no defense. If the attackers
+know half of the silent adopters, convictions fall from 6.7 to 5.0 and delivery by 0.008 (significant), a gradual loss, as Corollary~\ref{cor:exposed} predicts. The topology of 2021 and 2024 gives similar results.
+\par\textbf{Full graph.} On all 81,130 ASes, the ranking is the same, but the effect is smaller. The 14 attackers there cost the others only about 0.03 of delivery. Silent adopters convict 2.3 of them and raise the others' delivery from 0.951 to 0.962,
+while requested localization again convicts none (0.952). Probably few of the 150 sources cross a given attacker often enough. A real deployment would need more observers or more time than our small topology suggests.
 
-Disguised probes provide the mistaken packets that Theorem~\ref{thm:limit} requires. In a first experiment with $p \le 0.5$,
-pooling their results with ordinary evidence convicted nobody. Proposition~\ref{prop:dilution} explains
-why: at $\tau = 0.5$ and $d = 0.8$, even perfect attribution needs $p^* = 1.67$ probes per flow, because each ordinary
-flow that the attacker spares counts in its favor. We then registered cells on both sides of $p^*$, with receipts at all ASes, for $\tau = 0.5$ and
-$\tau = 0.2$ ($p^* = 0.33$).
+\textbf{Low adoption.} With 600 sources and all adopters silent, the others gain +0.005, +0.024, +0.032, and +0.035 at 1, 5, 10, and 25\,\% adoption (all significant). Six silent sources convict 0.9 attackers per run and 60 convict 6.6.
+
+\textbf{Trained attackers.} We train a logistic regression on seven features of what the colluding ASes see of a source, and neural networks (one hidden layer, 32 units) with two more features, which describe how a source reacts to a loss. Each knows the defense and is
+trained for it on other seeds; one network is trained on all defenses together. None defeats silent adopters: the others receive 0.93--0.94 at $m = 5\,\%$ and 0.89--0.91 at 10\,\%, against 0.91 and 0.84 without defense, and 3.5--4.8 and 7.4--9.5
+attackers are convicted. We predicted that the network would do more harm than the regression against probes. It does not; it does slightly less at $m = 5\,\%$. This is what Theorem~\ref{thm:silent} suggests: a better classifier finds more \emph{active} adopters, but nothing separates silent ones from ordinary
+sources.
+
+\subsection{Infiltrators That Lie}\label{sec:liars}
+Silent adopters are secret, so nobody can check their honesty by watching them. We let a share of all adopters report a failure whenever their packet crosses one of the five largest honest transit ASes. This is the weakest point that we found. With 30\,\% liars and no receipts, the number of honest ASes convicted per run rises from 0.7 to 3.9 at
+$m = 5\,\%$ and from 0.8 to 4.0 at 10\,\% (significant); with 10\,\% liars, it reaches 2.3 and 2.4. Receipts at the top 5\,\% of ASes refute only about a third of the lies, namely those about packets that a later AS confirmed, and leave 3.1 and 3.2 at 30\,\% liars.
+
+A second rule, which also requires that at least half of the reporters with evidence on an AS see a failure share of $\tau$ themselves, lowers the false convictions by 1.4 and 1.1 (significant) and has no significant effect on true ones, but costs 0.002 and 0.006 of delivery. It leaves 1.2 and 1.4 at 10\,\% liars and 2.6 and 3.0 at 30\,\%, still several times the number without lies. Few reporters cross a given AS often, so a minority of all adopters can be a majority there.
+True convictions are not affected by lies. Silent adopters therefore need members that are certified and vetted. An accusation should be confirmed by a second, freshly drawn group before it has consequences.
+
+\subsection{Costs, and Who Benefits}\label{sec:costs}
+
+\textbf{Overhead.} Silent adopters add no packet and no header field. They send 0.25 short reports per flow in total, and disguised probes 0.25 additional packets, whereas path switching retries 0.07 packets per flow. Receipts at the top 5\,\% of ASes for all packets amount to
+1.6 per flow, twice as many as requested receipts (0.8) and more than requested receipts at all ASes (1.1); halving them by sampling costs about 30\,\% of the convictions. The authors of VPM estimate less than 0.1\,\% of bandwidth for aggregated
+receipts~\cite{vpm}, and per-packet schemes add 2 to 96 bytes of header~\cite{securefl}. We did not measure processing costs.
+
+\textbf{Who benefits.} Visible systems protect their users well \emph{because} attackers spare them. Adopters of requested localization receive 0.982 in Table~\ref{tab:systems}, but only 0.930 with silent adopters and 0.941 with probes. Over all sources, the difference between
+requested localization and silent adopters nearly vanishes for degree-weighted attackers (0.917 against 0.921) and is larger for highest-degree ones (0.872 against 0.890). A selfish source thus prefers a visible system. That system shifts the damage to others and leaves the attackers in place; silent adopters remove them. This
+is a public good, and like others it needs a sponsor, such as an operator association, a large customer that places sensors, or a regulator. At half adoption, the shifted damage is hidden in the average. It is largest where few adopt, which is where every deployment starts.
+
+\subsection{Choosing the Parameters}\label{sec:params}
+
+Earlier registered grids (more than 34,000 runs) used highest-degree attackers and ordinary sources that always take the shortest candidate. They support the choices made above.
+
+\textbf{Judge silent evidence apart.} Fig.~\ref{fig:dilution} tests Proposition~\ref{prop:dilution} with disguised probes whose results are pooled with recognized traffic. Up to $0.6\,p^*$, at most 9\,\% of the sufficiently observed attackers are convicted; above $p^*$, 97--100\,\% are.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figs/dilution.pdf}
-\caption{Share of sufficiently observed attackers that are convicted when probe results are pooled with ordinary
-evidence. The dotted line is the threshold of Proposition~\ref{prop:dilution}. 95\,\% CIs.}
+\caption{Share of sufficiently observed attackers that are convicted when probe results are pooled with recognized
+traffic. The dotted line is the threshold of Proposition~\ref{prop:dilution}. 95\,\% CIs.}
 \label{fig:dilution}
 \end{figure}
 
-Fig.~\ref{fig:dilution} shows the result. Up to $0.6\,p^*$, at most 9\,\% of the attackers with 20 observations are
-convicted; above $p^*$, 97--100\,\% are. At $0.75\,p^*$, 37--46\,\% are convicted, by chance, since the test is
-repeated on small samples. For $d = 0.4$ and $\tau = 0.5$, where the law says that no number of probes suffices, four probes
-per flow convict at most 5\,\%.
+\textbf{Use a low threshold.} Attackers that behave well for ten epochs and then infer, withhold receipts, and adapt their drop rate keep nearly all of their effect at $\tau = 0.5$, where at most 3\,\% of the loss is removed, but at $\tau = 0.2$ they lose 42--56\,\% of it. The good record shields them. Forgetting old evidence and a CUSUM change detector help at
+$\tau = 0.5$ by up to 0.03 and 0.075 of delivery; at $\tau = 0.2$, plain counting is best.
 
-The remedy is to judge probes apart, which removes the dilution. At $p = 0.5$, against attackers that drop from the first epoch, this convicts 8.0 of 14 and 13.5 of 27.8 attackers on
-average and no honest AS, and raises non-adopters' delivery by +0.131 and +0.168; a registered repetition on new seeds gave
-8.5 and 12.8 convictions and +0.140 and +0.162. The rule is general: evidence against a discriminating attacker lies in the difference
-between traffic that it recognizes and traffic that it does not, and pooling the two erases it.
+\textbf{Suspect silence.} If malicious ASes withhold receipts for the packets they drop, the usual rule, which blames the ASes before the next receipt, convicts none of them, and honest neighbors instead. Adding the first silent receipting AS to the suspects restores 82--92\,\% of the convictions.
 
-\subsection{Receipts: Where, and What If They Are Withheld}\label{sec:receipts}
+\textbf{Receipts at the largest ASes first.} Receipts at the top 5\,\% of ASes recover 0.92--1.00 of the localization gain of full deployment against highest-degree attackers and 0.54--0.66 against randomly placed ones; at random 5\,\%, 0.03--0.14 (Fig.~\ref{fig:receipts}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\columnwidth]{figs/receipts.pdf}
 \caption{Localization AUC vs.\ fraction $g$ of receipting ASes; attackers drop 20\,\% of packets, full adoption.
-Receipts at the top-degree ASes (red) or at random ASes (blue). 95\,\% CIs.}
+Receipts at the highest-degree ASes (red) or at random ASes (blue). 95\,\% CIs.}
 \label{fig:receipts}
 \end{figure}
 
-\textbf{Where.} We measure localization as lift over a placebo with the same positions. Receipts at the top 5\,\% of ASes by customer
-degree recover 0.92--1.00 of the gain of full deployment against top-degree attackers and 0.54--0.66 against randomly
-placed ones; receipts at random 5\,\% of ASes recover 0.03--0.14 (Fig.~\ref{fig:receipts}). This agrees with studies of other
-mechanisms~\cite{smallg,umeda,plaus}. Two further tests support the simple rule. A greedy placement that minimizes
-the expected number of suspects, a submodular objective, names slightly fewer suspects than top-degree placement in four of six settings but
-never locates attackers significantly better, and does so worse in one. Receipts at about 45 ASes listed as filtering invalid routes~\cite{safeyet}, a proxy for who
-deploys security today, clearly beat the same number at random (AUC +0.085 and +0.050 for top and random attackers) and trail the same number at the
-top only against top-degree attackers ($-0.030$). Better estimators reduce the need for receipts: against randomly placed attackers, a
-failure share without a prior gains only +0.01 to +0.04 from them.
+\textbf{Random path choices by ordinary sources} (``bluffing'') deceive a threshold rule, but not a trained attacker, against which they are worth at most 0.008 on top of probes.
 
-\textbf{Withheld receipts.} These results assume that a malicious AS confirms packets that it then drops. A better move is silence. (In this grid, attackers drop from the first epoch.) The
-usual rule blames the ASes \emph{before} the next receipting AS, so an attacker that withholds its receipt is not
-even a suspect, and its honest upstream neighbor is. Table~\ref{tab:withhold} shows the effect: withholding removes every correct
-conviction, at every deployment level including full deployment, and gets honest ASes convicted. The remedy is small: the first receipting AS that
-stays silent is a suspect too. It restores 8.3 of 9.0 and 14.1 of 17.1 convictions. Silence cannot be pinned on one side, so blame is
-shared with the neighbor, and a few false convictions remain. When nobody withholds, the change costs at most 0.5
-convictions (significant only at $m = 10\,\%$ and $g \ge 25\,\%$).
+\textbf{Do not expect better delivery from scores.} When a source can retry and revisits destinations, per-AS trust delivers at most 0.007 more than switching paths. The use of such evidence is to name an AS.
 
-\begin{table}[t]
-\centering
-\caption{Receipts withheld by malicious ASes: convictions per run and non-adopters' delivery. Receipts at the top
-5\,\%, $\tau = 0.5$, $f = 0.5$, always-dropping, 30 seeds.}
-\label{tab:withhold}
-% source: results/stats_ideas.md, H-E5 (g = 0.05)
-\begin{tabular}{@{}llcccccc@{}}
-\toprule
- & & \multicolumn{3}{c}{$m = 5\,\%$} & \multicolumn{3}{c}{$m = 10\,\%$} \\
-receipts & blame rule & true & false & others & true & false & others \\
-\midrule
-honest & usual & 9.0 & 0 & 0.958 & 17.1 & 0 & 0.908 \\
-honest & + silent AS & 8.9 & 0 & 0.956 & 17.0 & 0 & 0.906 \\
-withheld & usual & 0 & 0.63 & 0.801 & 0 & 1.13 & 0.701 \\
-withheld & + silent AS & 8.3 & 0.07 & 0.944 & 14.1 & 0.20 & 0.881 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\subsection{What an On-Path AS Sees in SCION}\label{sec:scion}
 
-\subsection{Combined Attacks Against the Full Defense}\label{sec:combined}
-
-The previous sections remove one obstacle at a time. Here the attacker combines its options and the defense uses all of its
-tools: receipts at the top 5\,\% of ASes, silent receipting ASes suspected, disguised probes ($p = 0.5$) judged apart, and
-conviction. We vary $\tau \in \{0.5, 0.2\}$ and bluffing (0 or 20\,\%). Attackers infer adopters ($\theta \in \{0, 0.3\}$), withhold receipts
-or not, and drop with $d \in \{0.4, 0.6, 0.8\}$; an always-dropping attacker is the reference. All attackers first watch for ten epochs
-and forward everything.
-
-\begin{table}[t]
-\centering
-\caption{Non-adopters' delivery and convictions per run under the attacker that harms them most, for each defense.
-$f = 0.5$, 30 seeds.}
-\label{tab:combined}
-% source: results/stats_combined.md, worst-case table
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
- & \multicolumn{3}{c}{$m = 5\,\%$} & \multicolumn{3}{c}{$m = 10\,\%$} \\
-defense & others & true & false & others & true & false \\
-\midrule
-none & 0.799 & --- & --- & 0.683 & --- & --- \\
-$\tau = 0.5$ & 0.805 & 2.0 & 0.03 & 0.691 & 3.4 & 0 \\
-$\tau = 0.5$, bluffing & 0.800 & 3.3 & 0 & 0.688 & 6.0 & 0 \\
-$\tau = 0.2$ & 0.902 & 7.6 & 0.20 & 0.809 & 12.0 & 0.20 \\
-$\tau = 0.2$, bluffing & 0.917 & 9.2 & 0 & 0.851 & 15.6 & 0.33 \\
-\midrule
-no dropping & 0.983 & --- & 0 & 0.982 & --- & 0 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{The usual threshold fails.} Table~\ref{tab:combined} shows that at $\tau = 0.5$ the defense hardly helps. Two of our predictions failed for
-the same reason. We expected that withholding would lower convictions at $d = 0.6$, but with honest receipts only 0.3--0.4 attackers
-per run are convicted, so nothing is left to lower ($-0.07$ and $-0.13$, not significant). We expected that a combined attacker at $d = 0.6$
-would do more harm than one that only infers and drops at $d = 0.8$. It does less (+0.037 and +0.058 delivery, significant), because
-the greedier one is rarely convicted either.
-
-\textbf{A lower threshold helps.} At $\tau = 0.2$, non-adopters' delivery under the combined attacker rises by +0.022 and +0.030 at
-$d = 0.4$ and by +0.065 and +0.083 at $d = 0.6$. Bluffing adds +0.064 and +0.138 at $\theta = 0$ and +0.014 at $\theta = 0.3$, all
-significant. The most harmful of these attackers then leaves 35--44\,\% of the original loss; Section~\ref{sec:silent} adds a trained one, against which bluffing hardly helps. The lower threshold has a price only when receipts are withheld: 0.07--0.17 more honest
-ASes convicted per run, not significant, and none in the placebo.
-
-\textbf{Why: the quiet phase.} Even an always-dropping attacker is convicted only 3.5 and 6.2 times per run here at $\tau = 0.5$, against
-9.0 and 17.1 in Table~\ref{tab:withhold}, where attackers drop from the first epoch. Proposition~\ref{prop:quiet} suggests
-the cause: with $n_0 = 10$ and $\tau = 0.5$, conviction takes 17 epochs at $d = 0.8$ and 50 at $d = 0.6$, and a run has 20 left. We registered
-a follow-up on new seeds, with a possible remedy: the table of probe results keeps only a share $g$ of its evidence from one epoch to the next.
-
-\begin{table}[t]
-\centering
-\caption{Attackers that forward everything for ten epochs, at $\tau = 0.5$ without bluffing: convictions per run and non-adopters' delivery. $g$: share
-of probe evidence kept per epoch. Combined: infer ($\theta = 0$) and withhold. 30 new seeds.}
-\label{tab:quiet}
-% source: results/stats_quiet.md
-\begin{tabular}{@{}llcccc@{}}
-\toprule
- & & \multicolumn{2}{c}{$m = 5\,\%$} & \multicolumn{2}{c}{$m = 10\,\%$} \\
-attacker & $g$ & true & others & true & others \\
-\midrule
-always, no quiet phase & 1 & 8.9 & 0.951 & 16.9 & 0.911 \\
-always & 1 & 4.2 & 0.798 & 6.5 & 0.711 \\
-always & 0.9 & 5.3 & 0.826 & 7.7 & 0.734 \\
-combined, $d = 0.8$ & 1 & 2.7 & 0.792 & 4.8 & 0.703 \\
-combined, $d = 0.8$ & 0.9 & 2.9 & 0.822 & 4.3 & 0.731 \\
-combined, $d = 0.6$ & 1 & 0.2 & 0.830 & 0.4 & 0.759 \\
-combined, $d = 0.6$ & 0.9 & 1.9 & 0.840 & 3.3 & 0.772 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-Table~\ref{tab:quiet} confirms the cause: ten quiet epochs cut the convictions of an always-dropping attacker by more than half. The remedy is
-weak. Forgetting with $g = 0.9$ raises non-adopters' delivery in all four registered comparisons, but by at most 0.03, and
-raises convictions only at $d = 0.6$. It removes old successes but also shrinks the evidence, so that attackers may no longer reach the 20 required
-observations; $g = 0.8$ is worse than 0.9 throughout. A good record is thus a shield that a cumulative failure share cannot see
-through quickly. Our runs end 20 epochs after the
-attack starts, so the quiet phase delays convictions and need not prevent them forever.
-
-\begin{table}[t]
-\centering
-\caption{Non-adopters' delivery with five conviction tests on probe evidence, when attackers start after ten quiet epochs. No bluffing, 30 new seeds.}
-\label{tab:change}
-% source: results/stats_change.md
-\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}lccccc@{}}
-\toprule
- & count & forget & CUSUM & count & CUSUM \\
-attacker & 0.5 & 0.5, $g{=}0.9$ & 0.5 & 0.2 & 0.2 \\
-\midrule
-\multicolumn{6}{@{}l}{$m = 5\,\%$} \\
-always, $d = 0.8$ & 0.812 & 0.840 & 0.870 & 0.926 & 0.925 \\
-on-off, $d = 0.8$ & 0.892 & 0.892 & 0.892 & 0.914 & 0.911 \\
-combined, $d = 0.8$ & 0.807 & 0.834 & 0.865 & 0.902 & 0.880 \\
-combined, $d = 0.6$ & 0.844 & 0.852 & 0.855 & 0.908 & 0.886 \\
-combined, $d = 0.4$ & 0.889 & 0.889 & 0.889 & 0.910 & 0.900 \\
-\midrule
-\multicolumn{6}{@{}l}{$m = 10\,\%$} \\
-always, $d = 0.8$ & 0.699 & 0.730 & 0.774 & 0.868 & 0.864 \\
-on-off, $d = 0.8$ & 0.832 & 0.832 & 0.833 & 0.866 & 0.860 \\
-combined, $d = 0.8$ & 0.695 & 0.728 & 0.770 & 0.824 & 0.789 \\
-combined, $d = 0.6$ & 0.752 & 0.765 & 0.772 & 0.845 & 0.811 \\
-combined, $d = 0.4$ & 0.825 & 0.826 & 0.825 & 0.857 & 0.839 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\textbf{Detecting the change instead.} Change detectors are the standard answer to such attackers~\cite{quickest,pagehinkley}. We registered a test
-of one on further new seeds. For each probe that credits an AS with $a$ and blames it with $b$, a CUSUM
-$S \leftarrow \max(0, S + b(1-\tau) - a\tau)$ replaces the cumulative share, and the AS is convicted once $S$ reaches $10(1-\tau)$, i.e., ten fully
-blamed failures in a row, with the same minimum of 20 observations. This threshold was fixed in advance and not varied. A good past then counts
-for nothing, while the long-run limit stays at $\tau$.
-
-Table~\ref{tab:change} gives a mixed answer. At $\tau = 0.5$ and $d = 0.8$, the detector raises convictions by 3.4--6.0 per run and delivery by
-0.057--0.075, and it beats forgetting by 0.030 and 0.042. Without a quiet phase it brings no gain, so what it repairs is indeed the quiet phase.
-At $\tau = 0.2$, we predicted a gain and found a loss: 2.1--4.8 fewer convictions and 0.010--0.034 lower delivery at $d \in \{0.6, 0.4\}$.
-A likely reason is that the cumulative test can convict on a few failures among 20 observations, while the detector always needs the same net
-evidence. All these differences are significant. An on-off attacker (two epochs on, two off) is almost never convicted at
-$\tau = 0.5$ by any of the tests. No test convicts an honest AS in the placebo. Among the five tests, plain counting at $\tau = 0.2$
-leaves non-adopters best off against each attacker. Lowering the threshold thus matters more than a better statistic.
-
-\subsection{Silent Adopters and a Trained Attacker}\label{sec:silent}
-
-We compare ways to obtain evidence, with $\tau = 0.2$, ten quiet epochs, and withheld receipts as above: ordinary evidence only; disguised probes ($p = 0.5$); a random half
-of the adopters silent; every adopter hiding half of its flows on the shortest candidate; and bluffing. Evidence from flows sent by the non-adopters' rule is judged apart, like
-probes. A second attacker is \emph{trained}: a logistic regression on seven features of what the colluding ASes saw of a source (share, presence,
-and number of deviations; number and rate of crossing flows; mean rank and extra hops of the chosen path). It knows the defense and is trained for each one on ten
-other seeds, first on data from the threshold attacker, then also on its own.
-
-\begin{table}[t]
-\centering
-\caption{Adopters' (A) and non-adopters' (N) delivery and convictions per run (C) against the threshold and the trained attacker, $d = 0.8$. 30 new seeds.}
-\label{tab:silent}
-% source: results/stats_hidden.md
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{@{}lcccccc@{}}
-\toprule
- & \multicolumn{3}{c}{threshold, $\theta = 0$} & \multicolumn{3}{c}{trained} \\
-defense & A & N & C & A & N & C \\
-\midrule
-\multicolumn{7}{@{}l}{$m = 5\,\%$} \\
-none & 0.947 & 0.804 & 0.8 & 0.951 & 0.808 & 0.4 \\
-probes & 0.964 & 0.900 & 7.6 & 0.966 & 0.903 & 7.5 \\
-silent half & 0.934 & 0.889 & 6.6 & 0.934 & 0.889 & 6.6 \\
-hiding half & 0.927 & 0.850 & 4.6 & 0.929 & 0.850 & 4.3 \\
-bluffing & 0.945 & 0.962 & 0.8 & 0.968 & 0.820 & 0.1 \\
-bluffing, silent half & 0.955 & 0.961 & 0.8 & 0.941 & 0.885 & 5.5 \\
-bluffing, probes$^*$ & 0.963 & 0.972 & 7.8 & 0.976 & 0.906 & 7.3 \\
-\midrule
-\multicolumn{7}{@{}l}{$m = 10\,\%$} \\
-none & 0.933 & 0.707 & 1.1 & 0.935 & 0.707 & 1.0 \\
-probes & 0.953 & 0.825 & 11.7 & 0.953 & 0.826 & 11.6 \\
-silent half & 0.899 & 0.803 & 9.6 & 0.899 & 0.803 & 9.6 \\
-hiding half & 0.902 & 0.751 & 5.6 & 0.902 & 0.750 & 5.3 \\
-bluffing & 0.935 & 0.968 & 0.9 & 0.968 & 0.719 & 0.2 \\
-bluffing, silent half & 0.952 & 0.966 & 1.0 & 0.917 & 0.819 & 8.8 \\
-bluffing, probes$^*$ & 0.952 & 0.972 & 11.7 & 0.975 & 0.834 & 11.6 \\
-\bottomrule
-\multicolumn{7}{@{}l}{$^*$ exploratory, run after the other rows were read}
-\end{tabular}
-\end{table}
-
-\textbf{Training defeats bluffing.} Table~\ref{tab:silent} shows that bluffing alone, which worked against the threshold rule, fails: the trained attacker flags 90--91\,\% of the
-adopters and only 10--18\,\% of the non-adopters, whose delivery is 0.141 and 0.249 lower than under the threshold rule. Added to probes, bluffing
-is then worth 0.003 and 0.008.
-
-\textbf{Silent adopters work without extra packets.} Making half of the adopters silent raises convictions by 5.8--8.6 per run and non-adopters'
-delivery by 0.081--0.097 against either attacker, and by 0.064 and 0.100 when added to bluffing against the trained one. It beats hiding half of every adopter's flows by 0.039 and 0.052, as the one-deviation argument
-predicts. Compared with probes, it leaves non-adopters 0.011 and 0.022 lower and adopters as a group 0.030 and 0.054 lower. All these differences are
-significant. If all adopters are silent, the trained attacker flags both groups at nearly the same rate (15 and 13\,\%; 17 and 17\,\%). Silent adopters are thus not the better
-defense, but the one that needs neither extra traffic nor probes that cannot be linked to their sender.
-
-\textbf{A failed prediction.} We registered that silent adopters and non-adopters suffer equal drop rates, within 0.02. They do not: silent adopters are dropped less, by
-0.092--0.135. Theorem~\ref{thm:silent} holds only until evidence is used, and convictions first stop the attackers on the silent adopters' own paths. An
-exploratory repetition without conviction supports this explanation: the difference is $+0.002 \pm 0.011$ and $-0.004 \pm 0.009$. Silence therefore pays off first for those who
-practice it.
-
-\textbf{As a game.} Let the defender pick one of the eight registered defenses and the attacker one of its eight strategies, with delivery of all sources as payoff.
-In both cases the equilibrium is probes against an attacker that drops from everybody (0.926 and 0.882). If probes can be linked and are
-ruled out, it mixes fully silent adopters with bluffing and half-silent ones, at 0.912 and 0.874 (exploratory). The trained attacker was fitted to single defenses, not to
-mixtures.
-
-\subsection{Further Results}\label{sec:more}
-
-\textbf{Dropping less.} Conviction pushes attackers to lower drop rates. With receipts everywhere, an attacker at $0.8\,\tau$ does more
-damage to non-adopters than one at $1.6\,\tau$, which is convicted (by 0.043--0.045 at $\tau = 0.5$ and 0.008--0.009 at
-$\tau = 0.2$, all significant). The threshold thus caps the lasting damage. That $0.8\,\tau$ also does more damage than $0.5\,\tau$ held only at $\tau = 0.5$.
-
-\textbf{Avoidance as a deterrent.} Being avoided costs an attacker transit traffic. An always-dropping attacker
-loses 0.034 transit flows per dropped flow at $f = 0.1$ and 0.260 at $f = 0.75$ ($m = 5\,\%$; 0.023 and 0.166 at
-10\,\%). For the adopter-aware attacker, the loss is at most 0.006. Avoidance alone is a weak deterrent and none against an attacker
-that hides.
-
-\textbf{Behaving well first.} Attackers that forward everything until epoch 20 and then drop cost adopters 0.032--0.052
-delivery compared with attackers that drop from the start. Forgetting old evidence, a known remedy~\cite{trustguard}, recovers up to 0.039 with shared evidence but at most
-0.004 with local evidence.
-
-\textbf{False accusations.} If 30\,\% of the adopters report drops at five honest competitors, 0.73 honest ASes per
-run are convicted without receipts and 0.03 with receipts at 25\,\% of ASes ($m = 5\,\%$); at $m = 10\,\%$, the effects are not
-significant.
-
-\textbf{When every candidate is bad.} For 17\,\% (29\,\%) of adopters' flows at $m = 5\,\%$ (10\,\%), all candidates cross an attacker. Raising $K$ from
-8 to 32 adds 0.002 delivery, and erasure codes across paths deliver less than two copies. Two copies on
-disjoint candidates add +0.050 (+0.064) at twice the bytes, and four destination replicas +0.063 (+0.096).
-
-\textbf{Full graph.} On all 81,130 ASes with 14 top-degree attackers, paths are longer (3.9--4.0 vs.\ 3.2 hops), delivery is up to 0.02 lower
-than on the subsample for adopters and 0.03--0.04 lower for non-adopters, and the adopter gain is larger (+0.053 to +0.092 vs.\ +0.026 to +0.064). The
-adopter-aware attacker does the same harm (adopters 0.978, non-adopters 0.757). The experiments of
-Sections~\ref{sec:switch}--\ref{sec:combined} on switching, inference, dilution, withholding, and combinations were run on the subsample only.
+We checked the premises with the released SCION software (v0.15.2) in a local network of five ASes, unmodified except for a relay on two links that reads headers and can drop. Source AS and host address are readable in every packet. When the source moves its
+packets from one transit AS to the other, both see the change (10 of 10 packets, then none, and vice versa). Dropping by source address at one transit AS stops all of the source's packets there and none of those on the other path, and dropping another source's packets affects none of
+them. The source learns the outcome of each path from the replies alone. An attacker can thus discriminate by source, and a source can watch without changing its paths. This was one run on one machine; receipts are not part of the released software.
 
 % ---------------------------------------------------------------------------------------------------------------
-\section{Discussion}\label{sec:discussion}
+\section{Deployment and Limits}\label{sec:discussion}
 
-\textbf{Implications.} A source that only wants its own packets delivered can switch paths and needs no reputation
-system. Per-AS evidence is worth collecting when somebody acts on it. Such a system should (i) draw evidence from packets that look like
-non-adopters' and judge it apart from ordinary traffic; (ii) deploy receipts at the largest transit ASes first;
-(iii) treat silence of a receipting AS as suspicious; and (iv) let some adopters observe without acting, if probes
-could be linked to them. It should also not wait for a majority of failures: with link losses near 1\,\%, a threshold of 0.2 was
-far more useful than 0.5 and convicted no honest AS unless receipts were withheld.  Adopters' good delivery is no sign that the network is healthy.
+\textbf{Who draws the set?} The proof needs a random and secret set. Each certified AS can draw for itself with a private coin and tell nobody. No list then exists that could be stolen, and an infiltrator reveals only itself.
 
-\textbf{Limitations.} All results are simulated, on one CAIDA snapshot whose inferred relationships have known
-biases~\cite{relbias}, with simplified beaconing and independent link losses; losses on real paths are often
-correlated~\cite{bestpath}. We abstract earlier path-switching systems and do not reimplement them. The inferring
-attackers are a threshold rule and a logistic regression; stronger models could do more harm except to silent adopters, for whom Theorem~\ref{thm:silent} covers every strategy as long as
-the set is random and secret and its traffic is like that of others. We assume that probes cannot be linked to
-adopters; linked probes fall under Theorem~\ref{thm:limit}. Receipts may be withheld but not forged, and the cost of issuing
-them is not modeled; Faultprints~\cite{faultprints} and secure fault localization~\cite{securefl} treat it. Conviction assumes that someone acts. The list of
-filtering ASes is partial and volunteer-reported. We do not model Sybils~\cite{sybil}, economic contracts~\cite{gill}, or path stability~\cite{scherrer2020}.
+\textbf{Who collects the evidence?} A collector that sees reports knows the reporters. Threshold aggregation such as STAR~\cite{star} reveals a value only once enough clients have reported the same one; a report ``AS $x$ failed'' fits this form. Reports should travel at fixed times and sizes, also from sources that have nothing to report,
+since otherwise the reporting itself is a mark. We did not implement this.
+
+\textbf{Who acts?} A conviction is a statistical statement about an AS and not a proof for a court. The mildest consequence needs no authority: publish the statement and let sources and neighbors route around the AS. Peering and transit contracts could refer to it. As Table~\ref{tab:robust} shows, the
+defense degrades gradually if only half of the convictions have consequences. Since up to 0.8 honest ASes are convicted per run without receipts, and more if members lie, an accused AS should have the right to a second test by a freshly drawn group.
+
+\textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices. (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops less than $\tau$, which limits but does not end the damage. (iv) If it attacks a few chosen
+victims only: the theorem is about averages, so a silent adopter must be among the victims to notice. (v) If many members lie (Section~\ref{sec:liars}).
+
+\textbf{Limits of the study.} All main results are simulated. Topologies come from CAIDA's inferred relationships, which have known biases~\cite{relbias}; beaconing is simplified; and the irregularity of ordinary sources is assumed, not measured. The compared systems are our models of the published ideas and
+not the original implementations, and their authors did not claim protection for sources that do not use them. We did not simulate delay and modification, which only Corollary~\ref{cor:harm} covers. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}
 
-While only some sources collect evidence about packet dropping, attackers can aim at the others. Per-AS trust does not deliver
-more than switching paths once sources can retry and revisit destinations; it matters because it can name an attacker. Attackers can infer adopters
-from their path choices, and if they succeed, no analysis of adopters' own traffic can expose them. Disguised probes that are judged apart, receipts at
-the largest ASes, and suspicion of silent ASes each close part of the gap. Adopters that only watch need no probes and cannot be singled out by any
-classifier, at the price of their own avoidance. Random path choices by non-adopters help only against simple attackers. With a threshold of 0.5 nearly all of the loss remains, because a
-short period of good behavior protects an attacker for long. A change detector repairs part of this, but less than a lower threshold does. Future work
-should tune such detectors, and test silent adopters and path-validation receipts in a real network.
+A defense that marks its packets, asks for receipts, or visibly avoids an AS tells the attacker whom to leave alone. In our simulations, attackers that use this information escape stealth probing and source-requested localization completely and keep harming everybody else. Silent adopters, a random and secret group that sends ordinary packets on ordinary
+paths and only records, cannot be left alone, because nobody can tell who they are. They convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered. On the full AS graph the effect is smaller, and members that lie remain a problem. The next steps are
+protection against such members, private collection of the reports, and a test with real traffic in a path-aware network.
 
 \section*{Acknowledgment}
 The author used an AI assistant (Anthropic's Claude) to help implement the simulator, run the analysis, and draft

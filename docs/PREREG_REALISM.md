@@ -66,3 +66,16 @@ adjusted within that family. Both families are reported.
 File names: grids C and A are stored as CW and AL, because older grids are already called C and A.
 
 Everything else is descriptive. Grid K stays as registered in PREREG_LEAKS.md; it keeps the old model.
+
+## Results (2026-12-31, results/stats_realism.md; * = significant after Holm)
+Values are for m = 5 % and 10 %.
+- H-V1 confirmed*: request - free, -6.7 and -12.5 convictions (to zero). H-V2 confirmed*: no receipts - request, +6.1 and +11.4. H-V3 confirmed*: sample 0.1 - free, -5.0 and -9.5.
+- H-C1 confirmed*: +0.031 and +0.060; H-CT1*: +0.074 and +0.111. H-C2 confirmed*: +0.032 and +0.060; H-CT2*: +0.076 and +0.109.
+- H-C3 confirmed*: -1.3 and -2.5 convictions; H-CT3*: -3.0 and -3.7. H-C4 confirmed*: +0.009 and +0.021; H-CT4*: +0.017 and +0.032.
+- H-C5 (no prediction)*: transit receipts alone trail silent adopters by 0.017 and 0.038; H-CT5*: 0.042 and 0.068.
+- H-M1 confirmed*: +0.27 and +0.46 flagged share. **H-M2 failed**: the network leaves *higher* delivery than the regression under probes, +0.0019* and +0.0020 (n.s.). H-M3: +0.0035 (n.s.) and +0.0130*.
+- **H-R1 not confirmed**: congestion raises false convictions by 0.23 per run, adjusted p = 0.09. H-R2, H-R3, H-R4 confirmed*: -0.013, -0.020, -0.008.
+- H-A1 to H-A4 confirmed*: +0.005, +0.024, +0.032, +0.035 at 1, 5, 10, 25 % adoption.
+- Against the claim: users of visible systems receive more than ours (0.982 against 0.930 for silent adopters, m = 10 %, weighted), and the mean over all sources is nearly equal (0.917 against 0.921).
+  Probes do better than silent adopters. With infer theta 0 there is little harm and silent adopters convict few (3.0 and 5.2). Transit receipts added to silent adopters do not raise delivery.
+- FULL3 (descriptive): others' delivery none 0.951, requested 0.952, silent 0.962, probes 0.965; silent convicts 2.3 of 14, fewer than on the small topology.

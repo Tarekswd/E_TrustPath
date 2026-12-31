@@ -52,3 +52,10 @@ A local SCION topology with the released software: does a source that avoids an 
 outcomes per path without changing its choice? If the software cannot be run here, that is reported.
 
 Results are reported whichever way they fall.
+
+## Results of grid K (2026-12-31, results/stats_leaks.md; * = significant after Holm; m = 5 % and 10 %)
+- H-K1 confirmed*: sleuth_auc 0.66 and 0.70. H-K2 confirmed*: batch 10 lowers it by 0.07 and 0.05. **H-K3 not confirmed**: quorum 5, -0.02 and -0.00 (n.s.).
+- **H-K4 failed**: active testing with g = 0.5 lowers the AUC, -0.05* and -0.04*, instead of raising it.
+- **H-K5 failed**: the leak does no measurable harm to non-adopters, +0.0002 +/- 0.0021 and -0.0002 +/- 0.0028.
+- H-K6 confirmed*: batch 10 costs 0.034 and 0.046 of delivery. H-K7 confirmed*: eps = 2 gives adopters +0.017 and +0.024. H-K8: -0.002 and -0.008 (n.s.).
+- H-KR (real BGP data): AUC 0.574, p = 0.041, results/public_bgp.md. SCION check: results/scion_check.md.

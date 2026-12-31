@@ -397,6 +397,24 @@ def grid(name, seeds):
                         for receipts in ("free", "none"):
                             yield ASConfig(**{**COMMON_R, **SYSTEMS["silent"], **INFER3, **RECEIPTS[receipts]}, seed=s + 270, mal_frac=m,
                                            liar_frac=liars, median=median)
+        elif name in ("Y", "Z", "L2"):
+            # exactly as pre-registered in docs/PREREG_REMAINING.md, on new seeds 301-330
+            q = dict(COMMON_R, seed=s + 300, mal_frac=0.05, **INFER3)
+            if name == "Y":
+                for m in (0.05, 0.1):
+                    for d in ("none", "requested 5 %", "silent", "probes"):
+                        for held in (2.0, 5.0, 10.0):
+                            yield ASConfig(**{**q, **SYSTEMS[d], "mal_frac": m, "delay": held})
+            elif name == "Z":
+                for more in ({}, dict(n_sources=600, flows_per_epoch=3600), dict(epochs=120)):
+                    for d in ("none", "silent"):
+                        yield ASConfig(**{**q, **SYSTEMS[d], "n_transit": 10**6, "n_stubs": 10**6, "mal_count": 14, **more})
+            else:
+                for m in (0.05, 0.1):
+                    for liars in (0.0, 0.1, 0.3):
+                        for rule in ({}, dict(trim=0.3), dict(confirm=True)):
+                            for receipts in ("free", "none"):
+                                yield ASConfig(**{**q, **SYSTEMS["silent"], **RECEIPTS[receipts], "mal_frac": m, "liar_frac": liars, **rule})
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

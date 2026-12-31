@@ -128,6 +128,10 @@ class ASConfig:
     enforce: float = 1.0  # probability that a conviction has an effect
     exposed: float = 0.0  # share of the silent adopters that the attackers know
     median: bool = False  # docs/PREREG_INFILTRATORS.md: a conviction also needs half of the reporters to see a failure share >= tau themselves
+    # docs/PREREG_REMAINING.md. Off by default.
+    delay: float = 0.0  # > 0: attackers hold packets back by this much instead of dropping them; unit = mean queueing delay of a link
+    trim: float = 0.0  # a conviction must survive without this share of the reporters, those with the highest failure share
+    confirm: bool = False  # a conviction needs both of two random groups of adopters
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
 
@@ -158,6 +162,26 @@ def blame(path: tuple[int, ...], drop_idx: int, receipting: set[int], withheld: 
     last = max([i for i in range(1, seen + 1) if path[i] in receipting], default=0)
     nxt = min([i for i in range(seen + 1, len(path) - 1) if path[i] in receipting], default=len(path) - 1)
     return list(path[1:last]), list(path[max(last, 1):min(nxt + blame_silent, len(path) - 1)])
+
+
+@lru_cache(maxsize=None)
+def deadline(links: int) -> float:
+    """99 % quantile of the sum of `links` exponential delays with mean 1 (Erlang), by bisection."""
+    lo, hi = 0.0, 20.0 + 5.0 * links
+    for _ in range(60):
+        x = (lo + hi) / 2
+        late = math.exp(-x) * sum(x**k / math.factorial(k) for k in range(links))
+        lo, hi = (x, hi) if late > 0.01 else (lo, x)
+    return hi
+
+
+def blame_late(path: tuple[int, ...], times: list[float], receipting: set[int]) -> tuple[list[int], list[int]]:
+    """(forwarded, suspects) for a late packet; times[i] is the delay between path[i - 1] and path[i]. The stretch between
+    signed times with the largest excess is blamed, with both borders, since either could lie about its time."""
+    at = [0, *(i for i in range(1, len(path) - 1) if path[i] in receipting), len(path) - 1]
+    a, b = max(zip(at, at[1:]), key=lambda s: sum(times[s[0] + 1:s[1] + 1]) - (s[1] - s[0]))
+    lo, hi = max(a, 1), min(b, len(path) - 2)
+    return [*path[1:lo], *path[hi + 1:-1]], list(path[lo:hi + 1])
 
 
 def greedy_receipts(paths: list[tuple[int, ...]], n: int) -> list[int]:
@@ -312,6 +336,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         raise ValueError("sleuth assumes the model of docs/PREREG_LEAKS.md")
     if cfg.median and (cfg.policy != "local" or not cfg.probe_judge or cfg.evidence != "sources"):
         raise ValueError("median compares reporters: local policy, probe_judge and evidence of sources only")
+    if cfg.delay < 0 or (cfg.delay and (cfg.evidence != "sources" or cfg.liar_frac or cfg.policy == "agreement" or cfg.attacker in ("sleuth", "budget"))):
+        raise ValueError("delay >= 0; it needs evidence of sources and excludes liars, the agreement policy and attackers sleuth and budget")
+    if not 0.0 <= cfg.trim < 1.0 or ((cfg.trim or cfg.confirm) and (cfg.policy != "local" or not cfg.probe_judge or cfg.evidence != "sources")):
+        raise ValueError("trim in [0, 1); trim and confirm compare reporters: local policy, probe_judge and evidence of sources only")
     if cfg.snapshot:
         data = Path(data).with_name(f"{cfg.snapshot}.as-rel2.txt.bz2")
     if cfg.attacker == "learned" and weights is None:
@@ -376,7 +404,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
 
     by_attacker = [False]  # did an attacker (not link loss) drop the last forwarded packet?
 
+    late: list = [None]  # delay: (forwarded, suspects) of the last forwarded packet if it was late
+
     def split(path: tuple[int, ...], drop_idx: int) -> tuple[list[int], list[int]]:
+        if late[0] is not None:
+            return late[0]
         withheld = cfg.withhold and by_attacker[0] and path[drop_idx] in receipting
         return blame(path, drop_idx, receipting, withheld, cfg.blame_silent)
 
@@ -450,6 +482,28 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         votes = [b / (g + b) >= cfg.convict_tau for g, b in seen if g + b > 0]
         return 2 * sum(votes) >= len(votes) > 0
 
+    group = (set(random.Random(cfg.seed * 7919 + 18).sample(sorted(adopters), len(adopters) // 2)) if cfg.confirm else set())
+
+    def rule(a: int, by_source: dict[int, TrustTable]) -> bool:
+        """trim and confirm, on the reporters' own evidence about a."""
+        seen = [(s, t.alpha.get(a, 1.0) - 1.0, t.beta.get(a, 1.0) - 1.0) for s, t in sorted(by_source.items())]
+        seen = [x for x in seen if x[1] + x[2] > 0]
+
+        def share(part) -> tuple[float, float]:
+            n = sum(g + b for _, g, b in part)
+            return n, sum(b for _, _, b in part) / n if n else 0.0
+
+        if cfg.trim:
+            ranked = sorted(seen, key=lambda x: (-x[2] / (x[1] + x[2]), x[0]))
+            if share(ranked[math.ceil(cfg.trim * len(ranked)):])[1] < cfg.convict_tau:
+                return False
+        if cfg.confirm:
+            for inside in (True, False):
+                n, bad_share = share([x for x in seen if (x[0] in group) == inside])
+                if n < cfg.convict_min_obs / 2 or bad_share < cfg.convict_tau:
+                    return False
+        return True
+
     pending: list[tuple[int, int, int]] = []  # convictions not yet enforced: epoch, AS, judgement
     convicted_at: dict[int, int] = {}  # AS -> index of the judgement that convicted it, once enforced
     judgements = 0
@@ -507,7 +561,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             return
         good, blamed = lie or ((list(path[1:-1]), []) if ok else split(path, drop_idx))
         probe_table.record_split(good, blamed)
-        if cfg.median:
+        if cfg.median or cfg.trim or cfg.confirm:
             own.setdefault(src, TrustTable("e2e")).record_split(good, blamed)
         for a in blamed:
             reporters.setdefault(a, set()).add(src)
@@ -517,8 +571,22 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             for a in blamed:
                 cusum[a] = cusum.get(a, 0.0) + (1.0 - cfg.convict_tau) / len(blamed)
 
+    def forward_late(path: tuple[int, ...], src: int, epoch: int, prng: random.Random, disguised: bool) -> tuple[bool, int]:
+        times, held, hit = [0.0], 0.0, False
+        for i in range(1, len(path)):
+            if prng.random() < link_loss(path[i - 1], path[i]) + (congested(path[i], epoch) if cfg.congest else 0.0):
+                return False, i - 1
+            times.append(prng.expovariate(1.0) + held)
+            held = cfg.delay if i < len(path) - 1 and attacks(path[i], src, epoch, disguised, path[i + 1:-1]) and prng.random() < cfg.drop else 0.0
+            hit |= held > 0
+        if sum(times) > deadline(len(path) - 1):
+            by_attacker[0], late[0] = hit, blame_late(path, times, receipting)
+        return late[0] is None, len(path) - 1
+
     def forward(path: tuple[int, ...], src: int, epoch: int, prng: random.Random, disguised: bool = False) -> tuple[bool, int]:
-        by_attacker[0] = False
+        by_attacker[0], late[0] = False, None
+        if cfg.delay:
+            return forward_late(path, src, epoch, prng, disguised)
         for i in range(1, len(path)):
             if prng.random() < link_loss(path[i - 1], path[i]) + (congested(path[i], epoch) if cfg.congest else 0.0):
                 return False, i - 1
@@ -773,10 +841,12 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 be = sum(t.beta[a] - 1.0 for t in tbs if a in t.beta)
                 guilty = (al + be >= cfg.convict_min_obs and be / (al + be) >= cfg.convict_tau
                           and (not cfg.median or half_agree(a, tbs))
+                          and (not (cfg.trim or cfg.confirm) or rule(a, tables))
                           and (not cfg.quorum or sum(t.beta.get(a, 1.0) > 1.0 for t in tbs) >= cfg.quorum))
                 if not guilty and cfg.probe_judge:
                     pa, pb = probe_table.alpha.get(a, 1.0) - 1.0, probe_table.beta.get(a, 1.0) - 1.0
-                    guilty = (pa + pb >= cfg.convict_min_obs and len(reporters.get(a, ())) >= cfg.quorum and (not cfg.median or half_agree(a, own.values())) and (
+                    guilty = (pa + pb >= cfg.convict_min_obs and len(reporters.get(a, ())) >= cfg.quorum and (not cfg.median or half_agree(a, own.values()))
+                              and (not (cfg.trim or cfg.confirm) or rule(a, own)) and (
                         cusum.get(a, 0.0) >= cfg.cusum_h if cfg.cusum_h > 0 else pb / (pa + pb) >= cfg.convict_tau))
                 if guilty:
                     pending.append((epoch + cfg.convict_delay, a, judgements))

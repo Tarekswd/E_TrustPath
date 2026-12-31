@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from trustpath import astopo
-from trustpath.assim import DATA, ASConfig, blame, greedy_receipts, hitting_set, run, transit_split
+from trustpath.assim import DATA, ASConfig, blame, blame_late, deadline, greedy_receipts, hitting_set, run, transit_split
 
 TINY = Path(__file__).parent / "data" / "tiny.as-rel2.txt"
 SMALL = dict(n_transit=3, n_stubs=6, n_sources=4, k_paths=4, epochs=6, warmup=2, flows_per_epoch=40)
@@ -468,3 +468,31 @@ def test_median_rule_resists_a_minority_of_liars():
     assert fooled["lies_reported"] > 0 and fooled["framed_convicted"] == 1 and robust["framed_convicted"] == 0
     caught = run(ASConfig(**{**REAL, "attacker": "always"}, silent=1.0, median=True), TINY)
     assert caught["convicted_true"] > 0
+
+
+def test_deadline_is_the_99_percent_quantile_of_the_sum():
+    assert deadline(1) == pytest.approx(math.log(100))
+    rng = np.random.default_rng(1)
+    assert (rng.exponential(size=(200_000, 4)).sum(axis=1) > deadline(4)).mean() == pytest.approx(0.01, abs=0.001)
+
+
+def test_late_packets_are_blamed_on_the_slowest_stretch_with_both_borders():
+    path, times = (1, 2, 3, 4, 5, 6), [0.0, 1.0, 1.0, 1.0, 9.0, 1.0]  # AS 4 held it back
+    assert blame_late(path, times, set()) == ([], [2, 3, 4, 5])
+    assert blame_late(path, times, {3, 5}) == ([2], [3, 4, 5])
+    assert blame_late(path, times, {2, 3, 4, 5}) == ([2, 3], [4, 5])
+
+
+def test_delaying_attackers_are_convicted_like_dropping_ones():
+    base = {**REAL, "attacker": "always"}
+    held, none, honest = (run(ASConfig(**{**base, **c}, silent=1.0), TINY) for c in (dict(delay=20.0), dict(delay=20.0, convict_tau=0.0), dict(delay=20.0, drop=0.0)))
+    assert held["convicted_true"] > 0 and held["delivery_others"] > none["delivery_others"]
+    assert honest["dropped_malicious"] == 0 and honest["convicted_false"] == 0
+
+
+def test_trim_and_confirm_still_convict_and_trim_resists_a_minority_of_liars():
+    caught = [run(ASConfig(**{**REAL, "attacker": "always"}, silent=1.0, **c), TINY) for c in (dict(trim=0.3), dict(confirm=True))]
+    assert all(r["convicted_true"] > 0 for r in caught)
+    base = {**REAL, "receipt_frac": 0.0, "drop": 0.0, "n_sources": 6, "adopt_frac": 1.0, "flows_per_epoch": 120, "liar_frac": 0.17, "liar_targets": 1, "convict_tau": 0.1}
+    fooled, robust = (run(ASConfig(**base, silent=1.0, trim=x), TINY) for x in (0.0, 0.3))
+    assert fooled["framed_convicted"] == 1 and robust["framed_convicted"] == 0

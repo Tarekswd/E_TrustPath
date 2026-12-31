@@ -239,7 +239,7 @@ repository before each grid ran. One amendment was made after a test run on a se
 \item \emph{Ours}: half of the adopters silent and the rest active; disguised probes; or silent adopters together with transit receipts.
 \end{itemize}
 
-The new grids comprise 12,780 runs on seeds 211--300. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
+The new grids comprise 14,820 runs on seeds 211--330, of which 60 were added after the results as a comparison and are marked as such. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
 deniable path choice and on convictions as a leak (Section~\ref{sec:leaks}) also use this earlier setting. Unit
 tests cover path construction, blame, determinism, attacker behavior, and each new mechanism. Without attackers, simulated delivery matches the analytic value (0.9833 vs.\ 0.9826).
 
@@ -371,7 +371,12 @@ all 81,130 ASes & 0.951 & 0.962 & 2.3 & 0.17 & 0.965 & 2.8 \\
 ($p = 0.09$), but we would not rule it out. If convicted attackers return after five epochs with a clean record, the others lose 0.013, and if half of the convictions are ignored, 0.020. Both are significant and leave a gain over no defense. If the attackers
 know half of the silent adopters, convictions fall from 6.7 to 5.0 and delivery by 0.008 (significant), a gradual loss, as Corollary~\ref{cor:exposed} predicts. The topology of 2021 and 2024 gives similar results.
 \par\textbf{Full graph.} On all 81,130 ASes, the ranking is the same, but the effect is smaller. The 14 attackers there cost the others only about 0.03 of delivery. Silent adopters convict 2.3 of them and raise the others' delivery from 0.951 to 0.962,
-while requested localization again convicts none (0.952). Probably few of the 150 sources cross a given attacker often enough. A real deployment would need more observers or more time than our small topology suggests.
+while requested localization again convicts none (0.952). More observation helps: on new seeds, four times as many sources and flows raise the convictions from 2.8 to 5.8, and four times as many epochs to 4.9 (both significant). The others' gain over no defense grows with time, from 0.017 to 0.024 (significant), but,
+against our prediction, not with the number of sources. A large network thus needs patience more than members.
+
+\textbf{Delay.} Attackers may hold packets back instead of dropping them. Let every link add an exponential queueing delay with mean 1, and call a flow late if it exceeds the 99\,\% quantile for its number of links. Receipting ASes sign arrival times, and a late flow is blamed on the slowest stretch between them. Attackers that add
+a delay of 10 lower the others' on-time delivery to 0.900 at $m = 5\,\%$ and 0.827 at 10\,\%. Silent adopters convict 7.2 and 14.2 of them and restore 0.938 and 0.897 (significant), with 0.4 and 0.6 honest ASes convicted. At a delay of 5, they convict 1.2 and 2.9, but, against our prediction, the others gain nothing measurable (0.948 and 0.921 with, 0.948 and 0.920 without).
+At a delay of 2, nobody is convicted, and little harm is done. Requested localization convicts none at any delay. Attackers can therefore cause moderate delay with little risk.
 
 \textbf{Low adoption.} With 600 sources and all adopters silent, the others gain +0.005, +0.024, +0.032, and +0.035 at 1, 5, 10, and 25\,\% adoption (all significant). Six silent sources convict 0.9 attackers per run and 60 convict 6.6.
 
@@ -385,7 +390,11 @@ Silent adopters are secret, so nobody can check their honesty by watching them. 
 $m = 5\,\%$ and from 0.8 to 4.0 at 10\,\% (significant); with 10\,\% liars, it reaches 2.3 and 2.4. Receipts at the top 5\,\% of ASes refute only about a third of the lies, namely those about packets that a later AS confirmed, and leave 3.1 and 3.2 at 30\,\% liars.
 
 A second rule, which also requires that at least half of the reporters with evidence on an AS see a failure share of $\tau$ themselves, lowers the false convictions by 1.4 and 1.1 (significant) and has no significant effect on true ones, but costs 0.002 and 0.006 of delivery. It leaves 1.2 and 1.4 at 10\,\% liars and 2.6 and 3.0 at 30\,\%, still several times the number without lies. Few reporters cross a given AS often, so a minority of all adopters can be a majority there.
-True convictions are not affected by lies. Silent adopters therefore need members that are certified and vetted. An accusation should be confirmed by a second, freshly drawn group before it has consequences.
+True convictions are hardly affected by lies.
+
+Two stricter rules, tested on new seeds without receipts, stop more lies but are expensive. The first ignores the 30\,\% of reporters who accuse an AS most and convicts only if the rest still reach $\tau$. At 30\,\% liars, it lowers the false convictions from 3.4 to 1.0 at $m = 5\,\%$ and from 3.4 to 1.1 at 10\,\%; at 10\,\% liars, 0.3 and 0.4 remain. The second splits
+the adopters into two random groups and convicts only if both agree. It leaves 1.3 and 1.5, a larger reduction than we had predicted. However, the evidence per AS shrinks: without any liars, true convictions fall from 6.1 to 3.3 and from 11.4 to 6.9 with the first rule, and to 2.9 and 4.7 with the second (significant for the first; not tested for the second). In a comparison added after the results, at 30\,\% liars, the others keep
+only 30--41\,\% of their gain over no defense. Such rules pay only if a wrong conviction is much worse than a missed attacker, or if there are enough members to make up for the lost evidence. Silent adopters therefore need members that are certified and vetted.
 
 \subsection{Costs, and Who Benefits}\label{sec:costs}
 
@@ -445,20 +454,20 @@ them. The source learns the outcome of each path from the replies alone. An atta
 since otherwise the reporting itself is a mark. We did not implement this.
 
 \textbf{Who acts?} A conviction is a statistical statement about an AS and not a proof for a court. The mildest consequence needs no authority: publish the statement and let sources and neighbors route around the AS. Peering and transit contracts could refer to it. As Table~\ref{tab:robust} shows, the
-defense degrades gradually if only half of the convictions have consequences. Since up to 0.8 honest ASes are convicted per run without receipts, and more if members lie, an accused AS should have the right to a second test by a freshly drawn group.
+defense degrades gradually if only half of the convictions have consequences. Since up to 0.8 honest ASes are convicted per run without receipts, and more if members lie, an accused AS should have the right to a second test by a freshly drawn group. That group must collect as much evidence as the first: splitting the existing adopters in two costs half of the true convictions or more (Section~\ref{sec:liars}).
 
 \textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices. (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops less than $\tau$, which limits but does not end the damage. (iv) If it attacks a few chosen
 victims only: the theorem is about averages, so a silent adopter must be among the victims to notice. (v) If many members lie (Section~\ref{sec:liars}).
 
 \textbf{Limits of the study.} All main results are simulated. Topologies come from CAIDA's inferred relationships, which have known biases~\cite{relbias}; beaconing is simplified; and the irregularity of ordinary sources is assumed, not measured. The compared systems are our models of the published ideas and
-not the original implementations, and their authors did not claim protection for sources that do not use them. We did not simulate delay and modification, which only Corollary~\ref{cor:harm} covers. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this.
+not the original implementations, and their authors did not claim protection for sources that do not use them. Our delay model is simple, with independent delays and honest clocks, and we did not simulate modification separately: with receipts over a hash of the packet, an altered packet is a missing receipt, which our model treats like a drop. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}
 
 A defense that marks its packets, asks for receipts, or visibly avoids an AS tells the attacker whom to leave alone. In our simulations, attackers that use this information escape stealth probing and source-requested localization completely and keep harming everybody else. Silent adopters, a random and secret group that sends ordinary packets on ordinary
-paths and only records, cannot be left alone, because nobody can tell who they are. They convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered. On the full AS graph the effect is smaller, and members that lie remain a problem. The next steps are
-protection against such members, private collection of the reports, and a test with real traffic in a path-aware network.
+paths and only records, cannot be left alone, because nobody can tell who they are. They convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered. On the full AS graph the effect is smaller and needs more time, attackers that cause only moderate delay go largely unpunished, and members that lie remain a problem: the rules that stop them also spare attackers. The next steps are
+cheaper protection against such members, private collection of the reports, and a test with real traffic in a path-aware network.
 
 \section*{Acknowledgment}
 The author used an AI assistant (Anthropic's Claude) to help implement the simulator, run the analysis, and draft

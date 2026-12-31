@@ -32,3 +32,18 @@ The paper recommends to confirm an accusation by a second group. This was not te
 ### Amendment, 2026-12-31, after the results of Y, Z and L2 were seen
 **Post hoc, not a registered test.** Grid L2 has no arm without a defence, and both new rules leave low delivery. Grid **L2N** adds it: `none` x m in {5, 10} %, the same seeds 301-330; 60 runs. Compared with the
 others' delivery under each rule at 0 and 30 % liars without receipts, Holm within these 12 comparisons.
+
+## Results (2026-12-31, results/stats_remaining.md; * = significant after Holm)
+Values are for m = 5 % and 10 % where two are given.
+- **H-Y1 half failed**: at D = 10 confirmed*, +0.038 and +0.070 on-time delivery; at D = 5 **no gain** (+0.0006 and +0.0004, n.s.), although 1.2 and 2.9 attackers are convicted.
+- H-Y2 confirmed*: requested receipts convict nobody at any D; silent adopters 1.2 and 2.9 (D = 5), 7.2 and 14.2 (D = 10). H-Y3 confirmed*: nobody is convicted at D = 2.
+- H-Z1 confirmed*: 5.8 instead of 2.8 of 14 attackers with sources x 4. H-Z2 confirmed*: 4.9 with time x 4.
+- **H-Z3 failed**: sources x 4 do not enlarge the others' gain (+0.0003, n.s.). H-Z4 confirmed*: time x 4 does, by 0.008.
+- H-L5 confirmed*: trim, -2.4 and -2.3 false convictions at 30 % liars. H-L6 confirmed*: it costs 2.8 and 4.5 true convictions without liars.
+- **H-L7 failed**: confirm lowers false convictions by 2.1* and 1.9* of 3.4, i.e. by 62 and 55 %, not by less than half. The price is high: true convictions without liars fall from 6.1 to 2.9 and from 11.4 to 4.7.
+- H-L8 (no prediction)*: trim lowers the others' delivery at 30 % liars by 0.017 and 0.025.
+- Post hoc (L2N): at 30 % liars the gain over no defence is +0.026 and +0.042 pooled, +0.009 and +0.017 with trim, +0.009 and +0.013 with confirm (all *).
+
+### How the runs were made
+WSL ran out of memory during grid Z, because each worker cached up to eight full topologies (fixed in 4b28368; no result changes). 609 runs of Y and 40 of Z were made under Linux (Python 3.12), the rest under
+Windows (Python 3.14, same networkx and numpy). 53 runs made under Linux (40 of older grids, 13 of Y and Z) were repeated under Windows with identical results. Interrupted runs were started again from their seed.

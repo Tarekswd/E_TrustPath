@@ -7,6 +7,21 @@ malicious nodes, and what that costs in latency and overhead.
 > **Research simulator.** All results are simulated. It does not replace BGP, is not a routing protocol for real
 > networks, and has not been run on real nodes.
 
+## Current paper: watching unseen
+[paper_v2/main.pdf](paper_v2/main.pdf), "Watching Unseen: Locating Packet-Dropping ASes That Avoid Their Observers" (not peer reviewed yet), uses the
+**AS-level simulator** [trustpath/assim.py](trustpath/assim.py) on CAIDA AS relationships. It shows that defenses whose users can be
+recognized are evaded by attackers that spare those users, and tests *silent adopters*: a secret, random group that sends ordinary packets on
+ordinary paths and only records what arrives.
+
+```bash
+python3 experiments/run_as.py P1 30       # one grid (all grids: see the head of run_as.py) -> results/as-P1-30seeds/
+python3 experiments/stats_adaptive.py     # tables and tests for the grids P1 to P5
+```
+Hypotheses were registered before the runs (docs/PREREG_*.md), including those that failed. Proofs: [docs/THEORY.md](docs/THEORY.md).
+Related work checked: [docs/NOVELTY_GATE.md](docs/NOVELTY_GATE.md). [paper/](paper/) holds an earlier, unpublished manuscript on partial deployment.
+
+The sections below describe the first, **node-level simulator** ([experiments/run.py](experiments/run.py)).
+
 ## Trust model (explicit)
 1. **Identity is not trust.** Every node has an Ed25519 key registered in a trusted `Registry`, which plays the
    role of an RPKI- or TRC-style trust anchor. A valid signature proves only that the sender controls a
@@ -43,7 +58,7 @@ drops 80 %), colluding fake links between attract_drop nodes (a wormhole both co
 ## Reproduce
 ```bash
 pip install -r requirements.txt           # networkx, cryptography (matplotlib optional, for plots)
-python3 -m unittest discover -s tests -v  # 30 tests
+python3 -m unittest discover -s tests -v  # all tests, both simulators
 python3 experiments/run.py 10             # all scenarios, 10 seeds -> results/<timestamp>/
 ```
 
@@ -54,7 +69,7 @@ Strategies are compared with common random numbers: the same topology and the sa
 Not modelled: queueing, congestion, dynamic link metrics, BGP policy, inter-domain structure, partial deployment,
 real packet forwarding.
 
-## Relation to existing work (to be verified against the literature before any claim)
+## Relation to existing work
 - **SCION** provides path-aware routing with authenticated path segments and endhost path choice. E-TrustPath's
   question is orthogonal: *which* authenticated path to choose given observed forwarding behaviour.
 - **Secure routing (S-BGP, BGPsec, RPKI)** authenticates route announcements but does not measure forwarding

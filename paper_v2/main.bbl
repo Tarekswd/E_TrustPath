@@ -61,9 +61,20 @@ Y.~Chen, Q.~Li, K.~Xu, Z.~Liu, and J.~Wu, ``Understanding the stealthy {BGP}
   hijacking risk in the {ROV} era,'' in \emph{Proc. Network and Distributed
   System Security Symposium (NDSS)}, 2026.
 
+\bibitem{securetraceroute}
+V.~N. Padmanabhan and D.~R. Simon, ``Secure traceroute to detect faulty or
+  malicious routing,'' \emph{ACM SIGCOMM Computer Communication Review},
+  vol.~33, no.~1, pp. 77--82, 2003.
+
 \bibitem{paai}
 X.~Zhang, A.~Jain, and A.~Perrig, ``Packet-dropping adversary identification
   for data plane security,'' in \emph{Proc. ACM CoNEXT}, 2008.
+
+\bibitem{veriflo}
+U.~Tefek, E.~Esiner, F.~Kottmann, and D.~Chen, ``{VeriFLo}: Verifiable
+  provenance with fault localization for inter-domain routing,'' in
+  \emph{Computer Security -- ESORICS 2025}, ser. Lecture Notes in Computer
+  Science, 2025, pp. 484--504.
 
 \bibitem{vpm}
 K.~Argyraki, P.~Maniatis, and A.~Singla, ``Verifiable network-performance
@@ -102,6 +113,11 @@ K.~Bu, A.~Laird, Y.~Yang, L.~Cheng, J.~Luo, Y.~Li, and K.~Ren, ``Unveiling the
 D.~Chagnon, G.~Chalhoub, and K.~Thiry-Atighehchi, ``Delay-based detection of
   covert detours for network path validation,'' arXiv:2612.29714, 2026.
 
+\bibitem{arzani007}
+B.~Arzani, S.~Ciraci, L.~Chamon, Y.~Zhu, H.~Liu \emph{et~al.}, ``007:
+  Democratically finding the cause of packet drops,'' in \emph{Proc. USENIX
+  NSDI}, 2018, arXiv:1802.07222.
+
 \bibitem{coward}
 B.~Liu, J.~T. Chiang, J.~J. Haas, and Y.-C. Hu, ``Coward attacks in vehicular
   networks,'' \emph{ACM SIGMOBILE Mobile Computing and Communications Review},
@@ -111,6 +127,11 @@ B.~Liu, J.~T. Chiang, J.~J. Haas, and Y.-C. Hu, ``Coward attacks in vehicular
 C.~Karlof and D.~Wagner, ``Secure routing in wireless sensor networks: Attacks
   and countermeasures,'' in \emph{Proc. 1st IEEE Int. Workshop on Sensor
   Network Protocols and Applications (SNPA)}, 2003.
+
+\bibitem{netpolice}
+Y.~Zhang, Z.~M. Mao, and M.~Zhang, ``Detecting traffic differentiation in
+  backbone {ISPs} with {NetPolice},'' in \emph{ACM Internet Measurement
+  Conference (IMC)}, 2009, pp. 103--115.
 
 \bibitem{chiu2020}
 C.-C. Chiu and T.~He, ``Stealthy {DGoS} attack: {DeGrading} of service under
@@ -148,6 +169,23 @@ H.~Birge-Lee, M.~Apostolaki, and J.~Rexford, ``Global {BGP} attacks that evade
 J.~Garcia~Bourr{\'e}e, E.~Le~Merrer, G.~Tredan, and B.~Rottembourg,
   ``Leveraging imperfect sources to detect fairwashing in black-box auditing,''
   arXiv:2305.13883, 2023.
+
+\bibitem{debuglet}
+S.~Tabaeiaghdaei, F.~Costa, J.~Kwon, P.~Bamert, Y.-C. Hu, and A.~Perrig,
+  ``Debuglet: Programmable and verifiable inter-domain network telemetry,'' in
+  \emph{IEEE International Conference on Distributed Computing Systems
+  (ICDCS)}, 2024, pp. 255--265.
+
+\bibitem{retrosampling}
+P.~Nikolopoulos, C.~Pappas, K.~Argyraki, and A.~Perrig, ``Retroactive packet
+  sampling for traffic receipts,'' \emph{Proceedings of the ACM on Measurement
+  and Analysis of Computing Systems}, vol.~3, no.~1, pp. 1--39, 2019.
+
+\bibitem{nano}
+M.~B. Tariq, M.~Motiwala, N.~Feamster, and M.~Ammar, ``Detecting network
+  neutrality violations with causal inference,'' in \emph{ACM International
+  Conference on Emerging Networking Experiments and Technologies (CoNEXT)},
+  2009, pp. 289--300.
 
 \bibitem{camouflage}
 C.~Pu and S.~Lim, ``Spy vs. spy: Camouflage-based active detection in energy
@@ -308,6 +346,11 @@ W.~Hoeffding, ``Probability inequalities for sums of bounded random
   variables,'' \emph{Journal of the American Statistical Association}, vol.~58,
   no. 301, pp. 13--30, 1963.
 
+\bibitem{idint}
+L.-C. Schulz and D.~Hausheer, ``{ID-INT}: Secure inter-domain in-band
+  telemetry,'' in \emph{International Conference on Network and Service
+  Management (CNSM)}, 2024, pp. 1--9.
+
 \bibitem{star}
 A.~Davidson, P.~Snyder, E.~B. Quirk, J.~Genereux, B.~Livshits, and H.~Haddadi,
   ``{STAR}: Secret sharing for private threshold aggregation reporting,'' in
@@ -323,5 +366,10 @@ L.~Prehn and A.~Feldmann, ``How biased is our validation (data) for {AS}
 D.~G. Andersen, A.~C. Snoeren, and H.~Balakrishnan, ``Best-path vs. multi-path
   overlay routing,'' in \emph{Proc. ACM Internet Measurement Conf. (IMC)},
   2003.
+
+\bibitem{mizrak}
+A.~T. M{\i}zrak, S.~Savage, and K.~Marzullo, ``Detecting malicious packet
+  losses,'' \emph{IEEE Transactions on Parallel and Distributed Systems},
+  vol.~20, no.~2, pp. 191--206, 2009.
 
 \end{thebibliography}

@@ -127,3 +127,21 @@ validation; PQ signatures in BGPsec/RPKI/SCION control planes; cheap checks befo
 
 Paper framing that follows: lead with C1-C3 (the contribution), present C4 as an application of known
 credibility weighting, C5-C9 as robustness, baselines and deployment cost.
+
+## Last check before submission of paper_v2 (2026-12-31)
+
+Queries: about 30 keyword searches (OpenAlex, arXiv index, web) and the papers citing Stealth Probing, Faultprints, RFL, D3, ShortMAC, Goldberg et al., VPM,
+FAIR, coward attacks, Chiu et al. and the two BGP stealth papers. Read: abstracts of all works below; text passages of NANO, 007, retroactive sampling, Debuglet, secure traceroute, NetPolice.
+
+| work | overlap | consequence |
+|---|---|---|
+| NANO (Tariq et al., CoNEXT 2009) | clients record their ordinary traffic passively, because ISPs can favor probes | passive observation is NOT new and is no longer worded as if it were; new are the leak through path choice, the random secret set and its guarantee |
+| 007 (Arzani et al., NSDI 2018) | equal division of blame (1/h votes) and removal of explained votes | our blame rule and the greedy step of the slow rule are theirs; now credited |
+| Retroactive sampling (Nikolopoulos et al., SIGMETRICS 2019) | a network must not know which packets are sampled | hides packets, not sources; also the way to realize receipts for a random sample |
+| Debuglet (ICDCS 2024), secure traceroute (2003) | probes must look like data | same distinction |
+| VeriFLo (ESORICS 2025), ID-INT (CNSM 2024) | recent inter-domain localization; authenticated telemetry for SCION | cited as mechanisms |
+| NetPolice (IMC 2009) | ISPs differentiate by previous AS | shows that discrimination by origin occurs |
+| Mizrak et al. (TPDS 2009) | predicts congestive losses from queues | alternative to our slow rule where queues are known |
+
+Verdict: no earlier work found on on-path attackers that infer from path choices who collects evidence, or on observers that give up avoidance for that reason.
+Limit: search engines and abstracts; paywalled full texts were not all read.

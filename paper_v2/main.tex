@@ -73,19 +73,19 @@ All results are simulations, apart from two small checks with the released SCION
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related Work}\label{sec:related}
 
-\textbf{Locating droppers.} ShortMAC~\cite{shortmac}, PAAI~\cite{paai}, Faultprints~\cite{faultprints}, RFL~\cite{rfl}, and D3~\cite{securefl} locate the link on which protected packets are lost
-or altered; the last two target unreliable channels and path-aware networks. Verifiable network-performance measurements (VPM)~\cite{vpm} let domains publish receipts for traffic that crosses them, and FAIR~\cite{fair}
+\textbf{Locating droppers.} Secure traceroute~\cite{securetraceroute} already let sources find misbehaving routers with probes that look like data. ShortMAC~\cite{shortmac}, PAAI~\cite{paai}, Faultprints~\cite{faultprints}, RFL~\cite{rfl}, and D3~\cite{securefl} locate the link on which protected packets are lost
+or altered; the last two target unreliable channels and path-aware networks. VeriFLo~\cite{veriflo} does so between domains without path awareness. Verifiable network-performance measurements (VPM)~\cite{vpm} let domains publish receipts for traffic that crosses them, and FAIR~\cite{fair}
 holds ASes accountable for marked packets. Goldberg et al.~\cite{pqm} study path-quality monitoring when the path is adversarial. Path validation~\cite{opt,icing,epic,pathvalidation}
-proves which ASes a packet crossed, and recent work looks for covert detours in its timestamps~\cite{delaydetour}. We do not compete with these mechanisms, which could supply our receipts. We study what their evidence is worth if the attacker can see who asks for it.
+proves which ASes a packet crossed, and recent work looks for covert detours in its timestamps~\cite{delaydetour}. In data centers, 007~\cite{arzani007} lets each failed flow divide one vote among the links on its path; our blame rule is the same with ASes for links. We do not compete with these mechanisms, which could supply our receipts. We study what their evidence is worth if the attacker can see who asks for it.
 
 \textbf{Attackers that avoid detection.} In a \emph{coward attack}~\cite{coward}, an attacker misbehaves only where it cannot be observed. Faultprints and D3 consider it for
-the position on the path: the attacker drops only if no honest router behind it would notice. Our attacker chooses by \emph{source} instead: it drops only from those who do not look. We include both. Selective forwarding is classic~\cite{karlof}, and treating
+the position on the path: the attacker drops only if no honest router behind it would notice. Our attacker chooses by \emph{source} instead: it drops only from those who do not look. We include both. Selective forwarding is classic~\cite{karlof}, some backbone providers have been observed to treat traffic differently by the AS that hands it over~\cite{netpolice}, and treating
 packets on different paths differently evades network tomography~\cite{chiu2020,chiu2021}. Schweitzer et al.~\cite{olsr} recognize routing defenses in ad hoc networks from their traffic. Probe-response attacks locate the sensors of a
 monitoring system through its published reports~\cite{proberesponse}; convictions are the corresponding leak here. In \emph{scapegoating}~\cite{scapegoat}, attackers place damage such that tomography blames somebody else; Section~\ref{sec:adapt} tests it. Inspection games
 choose where to place detectors against a strategic attacker~\cite{inspection}; there, the choice is hidden by randomizing it, as our membership is. BGP hijackers can hide from public
 monitors~\cite{bgpevade}, and platforms can answer auditors differently from users~\cite{audit}. We found no earlier study of on-path attackers that infer from path choices which sources collect evidence.
 
-\textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. In energy-harvesting networks, nodes pretend to be
+\textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. Measurement has the same problem: networks treat probes differently from data~\cite{debuglet}, and a network that must report on sampled packets would favor them, unless it learns only after forwarding which packets are in the sample~\cite{retrosampling}. This hides which \emph{packets} count, but not which \emph{sources} ask, and our attacker chooses among sources. Closest to our idea, NANO~\cite{nano} detects discrimination by Internet providers from ordinary traffic that participating clients record passively, because probes can be recognized. Passive observation is therefore not new. NANO compares providers and does not treat a provider that finds out who participates; we study how participants are found out, notably by their choice of paths, and what a random and secret choice of them guarantees. In energy-harvesting networks, nodes pretend to be
 harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from observations across paths without extra traffic~\cite{mixtom}. Economics has studied how acting on information reveals it~\cite{acting}. We did not find the case studied here,
 where path choice itself reveals the observers and some of them therefore give up avoidance.
 
@@ -119,13 +119,13 @@ link loses a packet with a fixed probability between 0.1 and 1\,\%.
 \textbf{Ordinary sources} are not perfectly regular. Each has its own rate of leaving the shortest candidate for reasons unrelated to security. The rates follow a Beta
 distribution with mean 0.2 in which many sources almost never deviate and some do so often, each towards a preferred candidate per destination. After a failed flow, the next flow takes a random candidate with probability 0.2.
 
-\textbf{Adopters.} Half of the sources adopt unless stated. An \emph{active} adopter keeps a Beta score per AS, starting at Beta$(1,1)$ with mean $t_a$, credits every AS on the path of a delivered flow, spreads one unit of
-blame over the suspects of a failed one, and picks the candidate that minimizes $|p| + 5 \sum_{a \in p} -\log t_a$. A \emph{silent} adopter chooses paths exactly
+\textbf{Adopters.} Half of the sources adopt unless stated. An \emph{active} adopter keeps a Beta score per AS, starting at Beta$(1,1)$ with mean $t_a$, credits every AS on the path of a delivered flow, divides one unit of
+blame equally among the suspects of a failed one~\cite{arzani007}, and picks the candidate that minimizes $|p| + 5 \sum_{a \in p} -\log t_a$. A \emph{silent} adopter chooses paths exactly
 like an ordinary source and records outcomes. Alternatively, an active adopter adds a \emph{disguised probe} to half of its flows: a packet that an attacker cannot link to the adopter, for example
 sent from another address.
 
 \textbf{Receipts.} A receipting AS confirms, unforgeably, that it received a packet; by default the 5\,\% of ASes with the highest customer degree do so. The suspects of a failed flow are the ASes between the last one that confirmed and the next receipting
-AS, including the first receipting AS that stays silent. Without receipts, all intermediate ASes are suspects. We assume that receipts are issued for all packets, or for a random sample, and published such that nobody learns who reads them. Section~\ref{sec:leaks} shows
+AS, including the first receipting AS that stays silent. Without receipts, all intermediate ASes are suspects. We assume that receipts are issued for all packets, or for a random sample that an AS learns only after it has forwarded the packets~\cite{retrosampling}, and published such that nobody learns who reads them. Section~\ref{sec:leaks} shows
 that this assumption is essential.
 
 \textbf{Conviction.} Evidence from silent flows and probes is pooled, apart from the active adopters' ordinary evidence (Section~\ref{sec:params}). An AS is convicted when its failure share reaches $\tau = 0.2$ after at least 20 observations. A convicted attacker stops dropping, which assumes that somebody acts on the evidence; Section~\ref{sec:robust} relaxes this.
@@ -396,7 +396,7 @@ sources.
 
 \textbf{Patient attackers.} So far, attackers drop 80\,\% of the chosen packets. Table~\ref{tab:slow} shows that at 20--30\,\%, our conviction rule finds almost none of them. Lowering $\tau$ alone is no solution: in a pilot, $\tau = 0.1$ found them but convicted honest ASes under congestion.
 Congestion passes, however, and an attacker stays. We therefore add a \emph{slow rule}: an AS is also convicted if its failure share reaches 0.08 after 20 observations and at least six separate epochs show such a share. ASes are convicted one at a time, the highest share first, and failures that a convicted AS explains
-are taken off the record of the other suspects, a greedy step known from fault localization~\cite{stealth}. The parameters were chosen on old seeds and then fixed.
+are taken off the record of the other suspects, a greedy step known from fault localization~\cite{stealth,arzani007}. The parameters were chosen on old seeds and then fixed.
 
 \begin{table}[t]
 \centering
@@ -497,7 +497,7 @@ Receipts at the highest-degree ASes (red) or at random ASes (blue). 95\,\% CIs.}
 
 We checked the premises with the released SCION software (v0.15.2) in a local network of five ASes, unmodified except for a relay on two links that reads headers and can drop. Source AS and host address are readable in every packet. When the source moves its
 packets from one transit AS to the other, both see the change (10 of 10 packets, then none, and vice versa). Dropping by source address at one transit AS stops all of the source's packets there and none of those on the other path, and dropping another source's packets affects none of
-them. The source learns the outcome of each path from the replies alone. An attacker can thus discriminate by source, and a source can watch without changing its paths. This was one run on one machine; receipts are not part of the released software.
+them. The source learns the outcome of each path from the replies alone. An attacker can thus discriminate by source, and a source can watch without changing its paths. This was one run on one machine; receipts are not part of the released software, but authenticated telemetry has been built for it~\cite{idint}.
 
 In a second check, we ran the whole chain on the same software. Of 24 hosts that ping a destination over two transit ASes, six are silent members, six are active, and twelve are ordinary. After four rounds, a relay at one transit AS drops 80\,\% of the packets of every host that it does not take for an observer, judging by how often a host is missing.
 In three runs with different seeds, the silent hosts' records convict this AS in the second or third round of the attack and never the other one. The ordinary hosts have 187, 308, and 295 of 432 packets answered during the attack, and all 144 after they avoid the convicted AS. The active hosts' records also convict the AS, in the second round each time: they trusted the path from experience and left it only after
@@ -518,7 +518,7 @@ defense degrades gradually if only half of the convictions have consequences. Si
 victims only (Proposition~\ref{prop:victims}). (v) If many members lie (Section~\ref{sec:liars}).
 
 \textbf{Limits of the study.} All main results are simulated. Topologies come from CAIDA's inferred relationships, which have known biases~\cite{relbias}; beaconing is simplified; and the irregularity of ordinary sources is assumed, not measured. The compared systems are our models of the published ideas and
-not the original implementations, and their authors did not claim protection for sources that do not use them. Our delay model is simple, with independent delays and honest clocks, and we did not simulate modification separately: with receipts over a hash of the packet, an altered packet is a missing receipt, which our model treats like a drop. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this.
+not the original implementations, and their authors did not claim protection for sources that do not use them. Our delay model is simple, with independent delays and honest clocks, and we did not simulate modification separately: with receipts over a hash of the packet, an altered packet is a missing receipt, which our model treats like a drop. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this. Where queue lengths are known, congestive losses can be predicted and subtracted~\cite{mizrak}, which our rules do not attempt.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Conclusion}\label{sec:conclusion}

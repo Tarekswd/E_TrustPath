@@ -58,4 +58,11 @@ Family M:
 Family R (m = 5 %, infer theta 0.3, silent 0.5, against the base cell of grid C):
 - H-R1: congestion raises false convictions. H-R2: term 5 lowers delivery. H-R3: enforce 0.5 lowers delivery. H-R4: exposed 0.5 lowers delivery.
 Family A (m = 5 %): H-A1..A4: at each f, all adopters silent gives higher delivery than f = 0.
+
+### Amendment, 2026-12-31, before any run on seeds 241-270
+A test run on seed 1 (to find programming errors) showed that weighted attackers cost non-adopters only 3-4 % of their flows, against about 20 % for "top". Differences between
+systems may then be too small to see. Added: grid **CT**, the same cells as grid C with `mal_placement = top` (worst case), and family CT: H-C1 to H-C5 again as H-CT1 to H-CT5,
+adjusted within that family. Both families are reported.
+File names: grids C and A are stored as CW and AL, because older grids are already called C and A.
+
 Everything else is descriptive. Grid K stays as registered in PREREG_LEAKS.md; it keeps the old model.

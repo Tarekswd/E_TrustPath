@@ -8,6 +8,7 @@ non-core transit ASes drop forwarded packets with probability `drop`, following 
   adopter_aware drop only flows from non-adopters (adopters never see misbehaviour)
   infer         drop only flows of sources not flagged as adopters from their traffic (docs/PREREG_IDEAS.md)
   learned       as infer, but flags with a trained logistic regression (docs/PREREG_HIDDEN.md)
+  mlp, mlp_mix  as learned, with a small neural network, trained per defence or on all of them (docs/PREREG_REALISM.md)
   conflicting   drop only flows from a fixed random half of all sources (sources disagree)
 Trust (adopters only): `local` (each adopter learns from its own flows), `shared` (one pooled table, every
 adopter reports honestly), `agreement` (agreement.py weighting; e2e evidence only).
@@ -38,11 +39,15 @@ from .trust import TrustTable
 PENALTY = 5.0  # as routing.py: cost = hops + PENALTY * sum(-log trust)
 MIN_OBS = 3.0  # observations before an AS counts for the localisation metric
 DATA = Path(__file__).resolve().parent.parent / "data" / "20261101.as-rel2.txt.bz2"
-ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting", "budget", "infer", "learned", "sleuth")
+ATTACKERS = ("always", "on_off", "adopter_aware", "conflicting", "budget", "infer", "learned", "sleuth", "mlp", "mlp_mix")
+EVIDENCE = ("sources", "transit", "both", "tunnel")
+RECEIPT_MODES = ("free", "request", "sample")
+CONGESTION_LOSS = 0.2  # docs/PREREG_REALISM.md
 POLICIES = ("local", "shared", "agreement")
 RECEIPT_PLACEMENTS = ("random", "top", "greedy", "rov", "rov_top", "rov_random")
 ROV = Path(__file__).resolve().parent / "rov_operators.csv"  # Cloudflare isbgpsafeyet.com, MIT licence, commit d432682
 LEARNED = Path(__file__).resolve().parent / "learned_attacker.json"  # written by experiments/train_attacker.py
+NETS = Path(__file__).resolve().parent / "mlp_attacker.json"  # the same script, attackers "mlp" and "mlp_mix"
 CHOOSERS = ("trust", "oracle", "random", "shortest", "sticky", "path")
 
 
@@ -110,6 +115,19 @@ class ASConfig:
     convict_batch: int = 1  # evidence is judged only every this many epochs, counted from `watch`
     quorum: int = 0  # a conviction needs evidence of a failure from at least this many different adopters
     private: float = 0.0  # > 0: no path choice of an adopter changes the odds of being one by more than e^private
+    # docs/PREREG_REALISM.md. Off by default.
+    evidence: str = "sources"  # or "transit" (receipts of everybody's packets, no endpoint), "both", "tunnel" (stealth probing)
+    receipt_mode: str = "free"  # "request": receipts only for packets that visibly ask; "sample": for a random receipt_share of all packets
+    receipt_share: float = 1.0
+    coward: bool = False  # attackers drop only where no receipting AS follows on the path
+    natural: float = 0.0  # mean share of flows that a source following the non-adopters' rule sends off the shortest candidate
+    react: float = 0.0  # such a source uses a random candidate with this probability after a failed flow
+    congest: float = 0.0  # probability per epoch that an AS is congested and loses CONGESTION_LOSS of what arrives
+    link_down: float = 0.0  # probability per epoch that a link is down
+    convict_term: int = 0  # > 0: a convicted attacker resumes after this many epochs, and the evidence on it is erased
+    enforce: float = 1.0  # probability that a conviction has an effect
+    exposed: float = 0.0  # share of the silent adopters that the attackers know
+    snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
 
 @lru_cache(maxsize=1)
@@ -176,7 +194,7 @@ def _rov_safe() -> frozenset[int]:
 
 def defence_key(cfg: ASConfig) -> str:
     return f"probes={cfg.probes} silent={cfg.silent} hide={cfg.hide} bluff={cfg.bluff}" + (
-        f" private={cfg.private}" if cfg.private else "")
+        f" private={cfg.private}" if cfg.private else "") + (f" natural={cfg.natural} react={cfg.react}" if cfg.natural or cfg.react else "")
 
 
 def act_share(eps: float, bluff: float, k: int) -> float:
@@ -190,13 +208,51 @@ def _learned() -> dict[str, list[float]]:
     return json.loads(LEARNED.read_text(encoding="utf-8"))
 
 
+def forward_net(net: dict, x: list[float]) -> float:
+    """Attacker "mlp": log-odds of being an adopter."""
+    z = (np.array(x) - net["mean"]) / net["sd"]
+    return float(np.tanh(z @ net["w1"] + net["b1"]) @ net["w2"] + net["b2"])
+
+
+@lru_cache(maxsize=1)
+def _nets() -> dict[str, dict]:
+    return {k: {n: np.array(v) for n, v in net.items()} for k, net in json.loads(NETS.read_text(encoding="utf-8")).items()}
+
+
+def hitting_set(bad: list[set[int]]) -> list[int]:
+    """Byzantine tomography (Avramopoulos and Rexford 2006): greedy smallest set of ASes that explains every faulty path. Only ASes that
+    explain at least two paths not yet explained are returned, which spares ASes blamed for one unlucky path."""
+    left, out = list(bad), []
+    while left:
+        count: dict[int, int] = {}
+        for p in left:
+            for a in p:
+                count[a] = count.get(a, 0) + 1
+        best = max(count, key=lambda a: (count[a], -a), default=None)
+        if best is None or count[best] < 2:
+            return out
+        out.append(best)
+        left = [p for p in left if best not in p]
+    return out
+
+
+def transit_split(path: tuple[int, ...], drop_idx: int, ok: bool, receipting: set[int], withheld: bool) -> tuple[list[int], list[int]]:
+    """(forwarded, suspects) as the receipts alone show it, without the source or the destination: only stretches between receipting ASes."""
+    at = [i for i in range(1, len(path) - 1) if path[i] in receipting]
+    held = at if ok else [i for i in at if i <= drop_idx - withheld]
+    if not held:
+        return [], []
+    silent = [i for i in at if i > held[-1]]
+    return list(path[held[0]:held[-1]]), list(path[held[-1]:silent[0] + 1]) if silent else []
+
+
 def view(w: list[int], epoch: int) -> list[float]:
     """What the colluding attackers know about a source. w: flows off the shortest candidate, flows, rank sum, extra hops."""
-    off, n, rank, extra = w
+    off, n, rank, extra = w[:4]
     return [1.0, off / n, float(off > 0), math.log1p(off), math.log(n), n / (epoch + 1), rank / n, extra / n]
 
 
-def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, weights: list[float] | None = None) -> dict:
+def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, weights: list[float] | dict | None = None) -> dict:
     """view_log: if given, receives (is adopter, *view) for each crossing flow once attackers are active (training only).
     weights: overrides the stored model of attacker "learned"."""
     if cfg.attacker not in ATTACKERS or cfg.policy not in POLICIES or cfg.chooser not in CHOOSERS:
@@ -244,16 +300,35 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         raise ValueError("private >= 0; it needs bluff and probe_judge, and excludes silent, hide, shards, retries and decoys")
     if cfg.quorum and cfg.policy != "local":
         raise ValueError("quorum counts reporters, which needs the local policy")
+    if cfg.evidence not in EVIDENCE or cfg.receipt_mode not in RECEIPT_MODES or not 0.0 < cfg.receipt_share <= 1.0:
+        raise ValueError(f"evidence in {EVIDENCE}, receipt_mode in {RECEIPT_MODES}, receipt_share in (0, 1]")
+    if not all(0.0 <= x <= 1.0 for x in (cfg.natural, cfg.react, cfg.congest, cfg.link_down, cfg.enforce, cfg.exposed)) or cfg.convict_term < 0:
+        raise ValueError("natural, react, congest, link_down, enforce and exposed in [0, 1], convict_term >= 0")
+    if cfg.evidence != "sources" and (not cfg.probe_judge or cfg.policy == "agreement" or cfg.shards > 1 or cfg.multipath):
+        raise ValueError("evidence other than sources needs probe_judge, one copy per flow and no agreement policy")
+    if cfg.attacker == "sleuth" and (cfg.natural or cfg.react or cfg.receipt_mode != "free" or cfg.evidence != "sources"
+                                     or cfg.coward or cfg.convict_term or cfg.enforce < 1.0 or cfg.exposed):
+        raise ValueError("sleuth assumes the model of docs/PREREG_LEAKS.md")
+    if cfg.snapshot:
+        data = Path(data).with_name(f"{cfg.snapshot}.as-rel2.txt.bz2")
     if cfg.attacker == "learned" and weights is None:
         weights = _learned()[defence_key(cfg)]
+    if cfg.attacker in ("mlp", "mlp_mix") and weights is None:
+        weights = _nets()["mixture" if cfg.attacker == "mlp_mix" else defence_key(cfg)]
     g, pf = _topology(str(data), cfg.n_transit, cfg.n_stubs, cfg.seed, cfg.k_paths)
     rng = random.Random(cfg.seed * 7919 + 11)
     nodes = [a for a in g.nodes if pf.up_segments(a)]
     idx = {a: i for i, a in enumerate(g.nodes)}
     transit = [a for a in nodes if g.customers[a] and a not in g.core]
+    is_transit = set(transit)
     deg = lambda a: len(g.customers[a])  # noqa: E731
     mal_frac = cfg.mal_count / len(transit) if cfg.mal_count > 0 else cfg.mal_frac
-    malicious = _pick(rng, transit, mal_frac, cfg.mal_placement, deg)
+    if cfg.mal_placement == "weighted":  # without replacement, probability proportional to customer degree (Efraimidis and Spirakis)
+        wrng = random.Random(cfg.seed * 7919 + 15)
+        key = {a: math.log(1.0 - wrng.random()) / deg(a) for a in transit}
+        malicious = set(sorted(transit, key=lambda a: (-key[a], a))[:round(mal_frac * len(transit))])
+    else:
+        malicious = _pick(rng, transit, mal_frac, cfg.mal_placement, deg)
     rov = [a for a in nodes if a in _rov_safe()] if cfg.receipt_placement.startswith("rov") else []
     if cfg.receipt_placement == "rov":
         receipting = set(rov)
@@ -271,6 +346,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     targeted = set(rng.sample(sources, len(sources) // 2))
     silent = (set(random.Random(cfg.seed * 7919 + 10).sample(sorted(adopters), round(cfg.silent * len(adopters))))
               if cfg.silent else set())
+    known = set(random.Random(cfg.seed * 7919 + 16).sample(sorted(silent), round(cfg.exposed * len(silent))))
     # H-B2: liars (a separate stream, so liar_frac = 0 leaves every other draw unchanged) and the honest ASes they frame
     liars: set[int] = set()
     framed: set[int] = set()
@@ -302,6 +378,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         return blame(path, drop_idx, receipting, withheld, cfg.blame_silent)
 
     def record(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
+        if not sampled[0]:
+            return
         inter = list(path[1:-1])
         if agree is not None:
             agree.record_own(src_id[src], [idx[a] for a in inter], ok)
@@ -358,6 +436,25 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     convicted_at: dict[int, int] = {}  # AS -> index of the judgement that convicted it, once enforced
     judgements = 0
 
+    real_rng = random.Random(cfg.seed * 7919 + 17)  # natural, react, sampled receipts, enforce: other runs are unchanged
+    habit = {s: random.Random(f"{cfg.seed}-habit-{s}").betavariate(0.5, 0.5 / cfg.natural - 0.5) for s in sources} if 0 < cfg.natural < 1 else {}
+    failed_last: set[int] = set()
+    discriminates = cfg.attacker in ("infer", "learned", "sleuth", "mlp", "mlp_mix", "adopter_aware")
+    marks = cfg.receipt_mode == "request" or cfg.evidence == "tunnel"  # adopters' packets are recognisable as such
+    ignored: set[int] = set()  # convicted, but nobody acts
+    ever: dict[bool, set[int]] = {True: set(), False: set()}
+    release: dict[int, int] = {}
+    tunnel: dict[tuple[int, ...], list[int]] = {}  # evidence "tunnel": path -> flows, failures
+    overhead = [0, 0, 0]  # measured: receipts issued, marked packets, evidence reports
+    sampled = [True]  # does the current flow's packet get receipts?
+
+    def alive(p: tuple[int, ...], epoch: int) -> bool:
+        return all(random.Random(f"{cfg.seed}-down-{min(a, b)}-{max(a, b)}-{epoch}").random() >= cfg.link_down for a, b in zip(p, p[1:]))
+
+    @lru_cache(maxsize=None)
+    def congested(a: int, epoch: int) -> float:
+        return CONGESTION_LOSS if random.Random(f"{cfg.seed}-congested-{a}-{epoch}").random() < cfg.congest else 0.0
+
     def tested(a: int, src: int) -> bool:
         return cfg.test_share >= 1.0 or random.Random(f"{cfg.seed}-test-{a}-{src}").random() < cfg.test_share
 
@@ -366,10 +463,14 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     first_conviction = -1
     spent: dict[int, int] = {}  # attacker "budget": packets dropped by each malicious AS in the current epoch
 
-    def attacks(a: int, src: int, epoch: int, disguised: bool = False) -> bool:
-        if a not in malicious or a in convicted or epoch < cfg.watch:
+    def attacks(a: int, src: int, epoch: int, disguised: bool = False, rest: tuple[int, ...] = ()) -> bool:
+        if a not in malicious or (a in convicted and a not in ignored) or epoch < cfg.watch:
             return False
-        if cfg.attacker in ("infer", "learned", "sleuth"):
+        if cfg.coward and any(b in receipting for b in rest):
+            return False
+        if discriminates and (marks and src in adopters or src in known):
+            return False
+        if cfg.attacker in ("infer", "learned", "sleuth", "mlp", "mlp_mix"):
             return (src not in flagged or disguised) and (sleuth is None or tested(a, src))
         if cfg.attacker == "on_off":
             return epoch % cfg.period < cfg.period // 2
@@ -380,6 +481,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         return True
 
     def record_hidden(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
+        if not sampled[0]:
+            return
         # N1: evidence apart from real traffic, so the attacker's good treatment of known adopters cannot dilute it
         good, blamed = (list(path[1:-1]), []) if ok else split(path, drop_idx)
         probe_table.record_split(good, blamed)
@@ -394,11 +497,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     def forward(path: tuple[int, ...], src: int, epoch: int, prng: random.Random, disguised: bool = False) -> tuple[bool, int]:
         by_attacker[0] = False
         for i in range(1, len(path)):
-            if prng.random() < link_loss(path[i - 1], path[i]):
+            if prng.random() < link_loss(path[i - 1], path[i]) + (congested(path[i], epoch) if cfg.congest else 0.0):
                 return False, i - 1
             if i == len(path) - 1:
                 return True, i
-            if attacks(path[i], src, epoch, disguised) and prng.random() < cfg.drop:
+            if attacks(path[i], src, epoch, disguised, path[i + 1:-1]) and prng.random() < cfg.drop:
                 if cfg.attacker != "budget":
                     by_attacker[0] = True
                     return False, i
@@ -502,6 +605,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 cands = sorted((p for r in replicas(dst) if r != src for p in pf.paths(src, r)), key=lambda p: (len(p), p))
             else:
                 cands = pf.paths(src, dst)
+            if cfg.link_down:
+                cands = [p for p in cands if alive(p, epoch)]
             grp = "adopter" if src in adopters else "other"
             if not cands:
                 unreachable += measuring
@@ -513,21 +618,32 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             chosen = cands[:1] if hidden else choose(src, cands)
             if cfg.bluff and (src not in adopters or src in silent or (cfg.private and hidden)) and bluff_rng.random() < cfg.bluff:
                 chosen = [bluff_rng.choice(cands)]
+            if (cfg.natural or cfg.react) and (src not in adopters or hidden or cfg.evidence == "tunnel"):
+                after_failure, usual, any_path = real_rng.random(), real_rng.random(), real_rng.choice(cands)
+                if src in failed_last and after_failure < cfg.react:
+                    chosen = [any_path]
+                elif usual < habit.get(src, cfg.natural):
+                    chosen = [random.Random(f"{cfg.seed}-prefers-{src}-{dst}").choice(cands)]
+            sampled[0] = cfg.receipt_mode != "sample" or real_rng.random() < cfg.receipt_share
             crosses = any(a in malicious for a in chosen[0][1:-1])
-            if cfg.attacker in ("infer", "learned") and crosses:
-                w = watched.setdefault(src, [0, 0, 0, 0])
+            if cfg.attacker in ("infer", "learned", "mlp", "mlp_mix") and crosses:
+                w = watched.setdefault(src, [0, 0, 0, 0, 0, 0, 0])
+                w[4] += w[6]
+                w[5] += w[6] and chosen[0] != cands[0]
                 w[0] += chosen[0] != cands[0]
                 w[1] += 1
                 w[2] += cands.index(chosen[0])
                 w[3] += len(chosen[0]) - len(cands[0])
-                if cfg.attacker == "infer":
+                if cfg.attacker in ("mlp", "mlp_mix"):
+                    flag = forward_net(weights, [*view(w, epoch)[1:], w[4], w[5]]) > math.log(cfg.theta / (1.0 - cfg.theta))
+                elif cfg.attacker == "infer":
                     flag = w[0] and w[0] / w[1] > cfg.theta
                 else:  # P(adopter) > theta
                     z = sum(b * x for b, x in zip(weights, view(w, epoch)))
                     flag = 1.0 / (1.0 + math.exp(-max(-500.0, min(500.0, z)))) > cfg.theta
                 (flagged.add if flag else flagged.discard)(src)
                 if view_log is not None and epoch >= cfg.watch:
-                    view_log.append((src in adopters, *view(w, epoch)))
+                    view_log.append((src in adopters, *view(w, epoch), w[4], w[5]))
             if sleuth is not None and crosses and chosen[0] != cands[0] and src not in left_shortest:
                 left_shortest.add(src)
                 flagged.add(src)
@@ -557,11 +673,28 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                         if p[i] in malicious:
                             sleuth.good[sleuth.row[p[i]], sleuth.col[src]] += p[i] in good
                             sleuth.bad[sleuth.row[p[i]], sleuth.col[src]] += (p[i] in blamed) / max(1, len(blamed))
-                if hidden:
+                if cfg.receipt_frac and (measuring or cfg.evidence in ("transit", "both")):
+                    hides = cfg.withhold and by_attacker[0] and p[di] in receipting
+                    issued = sum(a in receipting for a in p[1:(len(p) - 1 if ok else di + 1 - hides)])
+                    if measuring and (cfg.receipt_mode != "request" or src in adopters):
+                        overhead[0] += issued * sampled[0]
+                    if cfg.evidence in ("transit", "both") and sampled[0] and not (cfg.evidence == "both" and hidden):
+                        good, blamed = transit_split(p, di, ok, receipting, hides)
+                        if good or blamed:
+                            probe_table.record_split(good, blamed)
+                overhead[1] += measuring and marks and src in adopters
+                overhead[2] += measuring and hidden and sampled[0]
+                if cfg.evidence == "tunnel" and src in adopters:
+                    t = tunnel.setdefault(p, [0, 0])
+                    t[0] += 1
+                    t[1] += not ok
+                elif hidden:
                     record_hidden(src, p, ok, di)
                 elif src in adopters:
                     record(src, p, ok, di)
                     record_path(p, ok)
+            if src in watched:
+                watched[src][6] = int(attacked)
             first_ok = ok_any
             while src in adopters and not ok_any and len(chosen) < cfg.retries:
                 untried = [p for p in cands if p not in chosen] or cands
@@ -582,6 +715,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 else:
                     record(src, chosen[0], pok, pdi)
                 probes_sent += measuring
+            (failed_last.discard if ok_any else failed_last.add)(src)
             delivered = arrived >= cfg.shards_needed if cfg.shards > 1 else ok_any
             if measuring:
                 st = stats[grp]
@@ -605,7 +739,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         if cfg.convict_tau > 0 and (epoch - cfg.watch + 1) % cfg.convict_batch == 0:
             # H-A4: pooled receipt-narrowed evidence of the adopters; convictions are permanent
             tbs = [pooled] if cfg.policy == "shared" else [tables[s] for s in adopters if s in tables]
-            for a in transit:
+            if cfg.evidence == "tunnel":
+                works = {a for p, (n, bad) in tunnel.items() if n >= 3 and bad / n < 0.5 for a in p[1:-1]}
+                named = hitting_set([set(p[1:-1]) - works for p, (n, bad) in tunnel.items() if n >= 3 and bad / n >= 0.5])
+                pending += [(epoch + cfg.convict_delay, a, judgements) for a in named if a in is_transit and a not in convicted]
+            for a in transit if cfg.evidence != "tunnel" else ():
                 if a in convicted or any(a == p[1] for p in pending):
                     continue
                 al = sum(t.alpha[a] - 1.0 for t in tbs if a in t.alpha)
@@ -624,8 +762,24 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         for p in [p for p in pending if p[0] <= epoch]:
             pending.remove(p)
             convicted.add(p[1])
+            ever[p[1] in malicious].add(p[1])
+            if cfg.enforce < 1.0 and real_rng.random() >= cfg.enforce:
+                ignored.add(p[1])
+            if cfg.convict_term:
+                release[p[1]] = epoch + cfg.convict_term
             convicted_at[p[1]] = p[2]
             first_conviction = epoch if first_conviction < 0 else first_conviction
+        for a in [a for a, e in release.items() if e <= epoch]:
+            del release[a]
+            convicted.discard(a)
+            ignored.discard(a)
+            for tb in (probe_table, pooled, *tables.values()):
+                tb.alpha.pop(a, None)
+                tb.beta.pop(a, None)
+            cusum.pop(a, None)
+            reporters.pop(a, None)
+            for p in [p for p in tunnel if a in p]:
+                del tunnel[p]
         if sleuth is not None and epoch >= cfg.watch:
             # attackers know the policy: only judgements whose convictions are already enforced tell them anything
             seen_judgements = sum(e + cfg.convict_delay <= epoch for e in range(epoch + 1)
@@ -691,8 +845,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         "packets_per_flow": packets / sent if sent else float("nan"),
         "allbad_share_adopters": allbad[0] / stats["adopter"][0] if stats["adopter"][0] else float("nan"),
         "delivery_allbad_adopters": allbad[1] / allbad[0] if allbad[0] else float("nan"),
-        "convicted_true": len(convicted & malicious),
-        "convicted_false": len(convicted - malicious),
+        "convicted_true": len(ever[True]),
+        "convicted_false": len(ever[False]),
         "first_conviction_epoch": first_conviction,
         "probes_per_flow": probes_sent / sent if sent else float("nan"),
         "framed_convicted": len(convicted & framed),
@@ -702,6 +856,9 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         "flagged_others": len(flagged - adopters) / (len(sources) - len(adopters)) if len(adopters) < len(sources) else float("nan"),
         "sleuth_auc": sleuth.auc(silent, left_shortest) if sleuth is not None else math.nan,
         "spared_silent": len(flagged & silent) / len(silent) if silent else math.nan,
+        "receipts_per_flow": overhead[0] / sent if sent else math.nan,
+        "marked_per_flow": overhead[1] / sent if sent else math.nan,
+        "reports_per_flow": overhead[2] / sent if sent else math.nan,
         "crossing_malicious": crossing,
         "dropped_malicious": dropped_mal,
         "delivery_silent": role(1, 0, "silent"),

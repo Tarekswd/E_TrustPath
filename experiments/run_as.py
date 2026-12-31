@@ -18,6 +18,9 @@ grid:
   E1, E3 .. E9  nine follow-up ideas, seeds 61-90 (docs/PREREG_IDEAS.md; H-E2 reuses E1's cells)
   F   combined attacks against the full defence, seeds 91-120 (docs/PREREG_COMBINED.md)
   F2  quiet phase before the attack, forgetting probe table, seeds 121-150 (same file)
+  K   what gives a watcher away, seeds 211-240 (docs/PREREG_LEAKS.md)
+  V, CW, CT, R, AL, M, FULL3  visible receipts, published systems, robustness, low adoption, trained attackers, whole graph, seeds 241-270
+      (docs/PREREG_REALISM.md); RS-<date>  the snapshot rows of grid R on an earlier CAIDA file in data/
   smoke  a few runs for CI (needs the CAIDA snapshot)
 Downloads the CAIDA AS-relationships snapshot (serial-2, 2026-11-01) into data/ if missing. Use is subject to
 the CAIDA Acceptable Use Agreement: https://www.caida.org/about/legal/aua/
@@ -48,6 +51,28 @@ DEFENCE_H2 = dict(probes=0.5, bluff=0.2)
 DEFENCES_K = (dict(bluff=0.2, silent=1.0), *(dict(bluff=0.2, private=e) for e in (0.5, 1.0, 2.0)))
 COMMON_H = dict(mal_placement="top", receipt_frac=0.05, receipt_placement="top", blame_silent=True, probe_judge=True,
                 convict_tau=0.2, watch=10)
+# docs/PREREG_REALISM.md: common base, the systems compared, and the defences that attackers are trained on (also used by train_attacker.py)
+COMMON_R = dict(COMMON_H, mal_placement="weighted", natural=0.2, react=0.2, dests=10, flows_per_epoch=900, withhold=True)
+SYSTEMS = {
+    "none": dict(adopt_frac=0.0, convict_tau=0.0),
+    "switching": dict(chooser="path", retries=3, convict_tau=0.0, receipt_frac=0.0),
+    "stealth probing": dict(evidence="tunnel", chooser="shortest", receipt_frac=0.0),
+    "requested 5 %": dict(receipt_mode="request"),
+    "requested 100 %": dict(receipt_mode="request", receipt_frac=1.0),
+    "transit": dict(evidence="transit", adopt_frac=0.0),
+    "silent": dict(silent=0.5),
+    "probes": dict(probes=0.5),
+    "silent + transit": dict(silent=0.5, evidence="both"),
+}
+INFER3 = dict(attacker="infer", theta=0.3)
+ATTACKS = {"always": dict(attacker="always"), "infer 0": dict(attacker="infer"), "infer 0.3": INFER3,
+           "always, coward": dict(attacker="always", coward=True), "infer 0, coward": dict(attacker="infer", coward=True)}
+RECEIPTS = {"free": {}, "sample 0.5": dict(receipt_mode="sample", receipt_share=0.5), "sample 0.1": dict(receipt_mode="sample", receipt_share=0.1),
+            "request": dict(receipt_mode="request"), "none": dict(receipt_frac=0.0)}
+CHANGES = {"natural 0": dict(natural=0.0, react=0.0), "natural 0.5": dict(natural=0.5), "congestion": dict(congest=0.05),
+           "links down": dict(link_down=0.02), "term 5": dict(convict_term=5), "enforce 0.5": dict(enforce=0.5),
+           "exposed 0.25": dict(exposed=0.25), "exposed 0.5": dict(exposed=0.5), "top placement": dict(mal_placement="top")}
+DEFENCES_M = {"none": {}, "probes": dict(probes=0.5), "silent": dict(silent=0.5)}
 
 
 def grid(name, seeds):
@@ -324,6 +349,45 @@ def grid(name, seeds):
                 for defence in DEFENCES_K:
                     yield ASConfig(**q, **defence, attacker="infer")
                     yield ASConfig(**q, **defence, attacker="learned", theta=0.5)
+        elif name in ("V", "CW", "CT", "R", "AL", "M", "FULL3") or name.startswith("RS-"):
+            # exactly as pre-registered in docs/PREREG_REALISM.md, on new seeds 241-270
+            q = dict(COMMON_R, seed=s + 240, mal_frac=0.05)
+            if name == "V":
+                for m in (0.05, 0.1):
+                    for d in ("silent", "probes"):
+                        for receipts in RECEIPTS.values():
+                            for att in ("always", "infer 0", "infer 0.3"):
+                                yield ASConfig(**{**q, "mal_frac": m, **SYSTEMS[d], **receipts, **ATTACKS[att]})
+            elif name in ("CW", "CT"):
+                q["mal_placement"] = "top" if name == "CT" else "weighted"
+                for m in (0.05, 0.1):
+                    for system in SYSTEMS.values():
+                        for att in ATTACKS.values():
+                            yield ASConfig(**{**q, "mal_frac": m, **system, **att})
+            elif name == "R":
+                for change, c in CHANGES.items():
+                    for d in ("none", "silent", "probes", "silent + transit"):
+                        if "exposed" in change and "silent" not in d:
+                            continue
+                        for att in ("infer 0", "infer 0.3"):
+                            yield ASConfig(**{**q, **SYSTEMS[d], **ATTACKS[att], **c})
+            elif name.startswith("RS-"):
+                for d in ("none", "silent", "probes", "silent + transit"):
+                    yield ASConfig(**{**q, **SYSTEMS[d], **INFER3, "snapshot": name[3:]})
+            elif name == "AL":
+                big = dict(q, n_sources=600, flows_per_epoch=3600, **INFER3)
+                yield ASConfig(**{**big, **SYSTEMS["none"]})
+                for f in (0.01, 0.05, 0.1, 0.25):
+                    yield ASConfig(**big, adopt_frac=f, silent=1.0)
+                    yield ASConfig(**big, adopt_frac=f, probes=0.5)
+            elif name == "M":
+                for m in (0.05, 0.1):
+                    for d in DEFENCES_M.values():
+                        for att in ("learned", "mlp", "mlp_mix"):
+                            yield ASConfig(**{**q, "mal_frac": m, **d}, attacker=att, theta=0.5)
+            else:
+                for d in ("none", "requested 5 %", "silent", "probes", "silent + transit"):
+                    yield ASConfig(**{**q, **SYSTEMS[d], **INFER3, "n_transit": 10**6, "n_stubs": 10**6, "mal_count": 14})
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:
@@ -353,7 +417,7 @@ def main():
     t0 = time.time()
     # each worker caches the full CAIDA graph (~250 MB); 6 workers keep WSL memory (and the host pagefile) small
     # the full graph (81k ASes, grid FULL) needs far more per worker, so fewer workers there
-    with Pool(max(1, min((os.cpu_count() or 2) - 1, 3 if name.startswith("FULL") else 6))) as pool, open(raw, "a", newline="") as fh:
+    with Pool(max(1, min((os.cpu_count() or 2) - 1, int(os.environ.get("WORKERS", 6)), 3 if name.startswith("FULL") else 6))) as pool, open(raw, "a", newline="") as fh:
         w = None
         for k, row in enumerate(pool.imap_unordered(run, items, chunksize=1), 1):
             if w is None:

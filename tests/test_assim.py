@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from trustpath import astopo
-from trustpath.assim import DATA, ASConfig, blame, greedy_receipts, run
+from trustpath.assim import DATA, ASConfig, blame, greedy_receipts, hitting_set, run, transit_split
 
 TINY = Path(__file__).parent / "data" / "tiny.as-rel2.txt"
 SMALL = dict(n_transit=3, n_stubs=6, n_sources=4, k_paths=4, epochs=6, warmup=2, flows_per_epoch=40)
@@ -330,7 +330,7 @@ def test_learned_attacker_uses_its_weights():
     cfg = ASConfig(**{**HIDDEN, "attacker": "learned", "theta": 0.5, "convict_tau": 0.0})
     log: list = []
     spare_all = run(cfg, TINY, log, [50.0] + [0.0] * 7)
-    assert spare_all["dropped_malicious"] == 0 and spare_all["crossing_malicious"] > 0 and len(log[0]) == 9
+    assert spare_all["dropped_malicious"] == 0 and spare_all["crossing_malicious"] > 0 and len(log[0]) == 11
     assert run(cfg, TINY, None, [-50.0] + [0.0] * 7)["dropped_malicious"] > 0
     # weight only on "ever off the shortest candidate" is attacker "infer" with theta = 0
     rule = run(cfg, TINY, None, [-1.0, 0.0, 2.0, 0.0, 0.0, 0.0, 0.0, 0.0])
@@ -385,3 +385,77 @@ def test_private_choice_keeps_its_promise():
                     mine = [(1 - r) * q + r * (j == favourite) for j, q in enumerate(other)]
                     assert all(math.exp(-eps) - 1e-9 <= x / y <= math.exp(eps) + 1e-9 for x, y in zip(mine, other))
     assert run(ASConfig(**HIDDEN, bluff=0.2, private=2.0), TINY)["delivery_adopters"] > 0
+
+
+# docs/PREREG_REALISM.md
+REAL = {**HIDDEN, "receipt_frac": 1.0, "attacker": "infer", "natural": 0.3, "react": 0.3}
+
+
+def test_transit_receipts_judge_only_between_receipting_ases():
+    p = (9, 1, 2, 3, 4, 8)
+    assert transit_split(p, 5, True, {1, 3}, False) == ([1, 2], [])
+    assert transit_split(p, 2, False, {1, 3}, False) == ([], [1, 2, 3])
+    assert transit_split(p, 4, False, {1, 3}, False) == ([1, 2], [])  # dropped after the last receipt: receipts alone cannot see it
+    assert transit_split(p, 3, False, {1, 3}, True) == ([], [1, 2, 3])  # 3 hides that it had the packet
+    assert transit_split(p, 1, False, {3}, False) == ([], [])
+
+
+def test_hitting_set_names_the_common_as_and_ignores_single_failures():
+    assert hitting_set([{1, 2}, {2, 3}, {2, 4}, {7, 8}]) == [2]
+    assert hitting_set([]) == hitting_set([set(), {1}]) == []
+
+
+def test_a_visible_request_makes_the_attacker_spare_silent_adopters():
+    free = run(ASConfig(**REAL, silent=1.0), TINY)
+    asked = run(ASConfig(**REAL, silent=1.0, receipt_mode="request"), TINY)
+    assert free["convicted_true"] > 0
+    assert run(ASConfig(**{**REAL, "convict_tau": 0.0}, silent=1.0), TINY)["drop_silent"] > 0
+    assert asked["drop_silent"] == 0 and asked["convicted_true"] == 0 and asked["drop_others"] > 0
+    assert 0 < asked["receipts_per_flow"] < free["receipts_per_flow"] and free["marked_per_flow"] == 0
+    known = run(ASConfig(**REAL, silent=1.0, exposed=1.0), TINY)
+    assert known["drop_silent"] == 0
+
+
+def test_sampled_receipts_give_less_evidence():
+    free, some = (run(ASConfig(**REAL, silent=1.0, receipt_mode=mode, receipt_share=q), TINY) for mode, q in (("free", 1.0), ("sample", 0.2)))
+    assert 0 < some["reports_per_flow"] < 0.5 * free["reports_per_flow"]
+
+
+def test_coward_never_drops_before_another_receipting_as():
+    base = {**REAL, "attacker": "always", "convict_tau": 0.0}
+    brave, coward = run(ASConfig(**base), TINY), run(ASConfig(**base, coward=True), TINY)
+    assert 0 < coward["dropped_malicious"] < brave["dropped_malicious"]
+
+
+def test_conviction_can_expire_or_be_ignored():
+    forever, expires, ignored = (run(ASConfig(**REAL, silent=1.0, **c), TINY) for c in ({}, dict(convict_term=1), dict(enforce=0.0)))
+    assert forever["dropped_malicious"] < expires["dropped_malicious"] and forever["dropped_malicious"] < ignored["dropped_malicious"]
+    assert ignored["convicted_true"] > 0
+
+
+def test_natural_behaviour_fools_the_simple_attacker():
+    assert run(ASConfig(**{**REAL, "natural": 0.0, "react": 0.0}), TINY)["flagged_others"] == 0
+    assert run(ASConfig(**REAL), TINY)["flagged_others"] > 0
+
+
+def test_congestion_and_failed_links_cost_delivery():
+    base = {**REAL, "drop": 0.0}
+    ok, busy = run(ASConfig(**base), TINY)["delivery_all"], run(ASConfig(**base, congest=1.0), TINY)["delivery_all"]
+    assert busy < ok - 0.1
+    down = run(ASConfig(**base, link_down=0.3), TINY)
+    assert down["unreachable"] > 0 and down["flows"] < run(ASConfig(**base), TINY)["flows"]
+
+
+def test_network_attacker_uses_its_net_and_tunnels_are_recognised():
+    def net(b):
+        return dict(mean=np.zeros(9), sd=np.ones(9), w1=np.zeros((9, 2)), b1=np.zeros(2), w2=np.zeros(2), b2=b)
+    cfg = ASConfig(**{**REAL, "attacker": "mlp", "theta": 0.5, "convict_tau": 0.0})
+    assert run(cfg, TINY, None, net(5.0))["dropped_malicious"] == 0 < run(cfg, TINY, None, net(-5.0))["dropped_malicious"]
+    tunnel = {**REAL, "evidence": "tunnel", "chooser": "shortest", "receipt_frac": 0.0, "dests": 2, "flows_per_epoch": 200}
+    assert run(ASConfig(**{**tunnel, "attacker": "always"}), TINY)["convicted_true"] > 0
+    assert run(ASConfig(**tunnel), TINY)["convicted_true"] == 0
+
+
+def test_weighted_placement_prefers_large_ases_but_varies():
+    outs = [run(ASConfig(**{**REAL, "mal_placement": "weighted", "mal_frac": 0.34, "seed": s}), TINY) for s in range(1, 9)]
+    assert len({o["crossing_malicious"] for o in outs}) > 1 and {o["n_malicious"] for o in outs} == {1}

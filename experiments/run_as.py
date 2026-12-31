@@ -474,6 +474,18 @@ def grid(name, seeds):
                     yield ASConfig(**{**q, **rule, "skew": 1.0})
                 for share in (0.1, 0.25, 0.75, 1.0):
                     yield ASConfig(**{**q, **RULES_P["now"], "silent": share})
+        elif name == "U":
+            # exactly as pre-registered in docs/PREREG_GAPS.md (follow-up), on new seeds 391-420
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 390, mal_frac=m)
+                for att in (INFER3, dict(attacker="infer", theta=0.0), dict(attacker="mlp_mix", theta=0.5)):
+                    yield ASConfig(**{**q, **att, **RULES_P["none"]})
+                    for share in (0.0, 0.5, 1.0):
+                        yield ASConfig(**{**q, **att, "silent": share})
+                for angry in (True, False):
+                    yield ASConfig(**{**q, **INFER3, **RULES_P["now"], "avoid": 1.0, "retaliate": angry})
+                for rule, a in (("none", 0.0), ("now", 0.0), ("now", 1.0)):
+                    yield ASConfig(**{**q, **RULES_P[rule], "attacker": "always", "avoid": a})
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

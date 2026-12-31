@@ -32,3 +32,29 @@ Sources send at rates that follow a Zipf law with exponent 1 in random order, so
 - H-Q13: `now` convicts fewer attackers than with even traffic, since the evidence rests on fewer sources.
 
 23 cells x 2 values of m x 30 seeds = 1,380 runs.
+
+## Results of grid Q (2026-12-31, results/stats_gaps.md; * = significant after Holm)
+Values are for m = 5 % and 10 % where two are given.
+- **H-Q1 failed**: if convicted attackers go on against everybody, avoidance alone gives the others nothing measurable (+0.000 and +0.004). H-Q2 confirmed*: 0.031 and 0.052 below attackers that stop.
+- H-Q3 partly confirmed: +0.27 (n.s., p = 0.08) and +0.60* honest ASes. **H-Q4 failed**: `slow` lowers this by 0.13 and 0.30, not significant.
+- H-Q5 (no prediction): if half of the sources avoid, the others lose 0.008 and 0.010 compared with no defence (n.s., p = 0.09 and 0.06).
+- H-Q6 and H-Q7 confirmed*: against chosen destinations, `slow` convicts 1.1 and 1.6 instead of 0.3 and 0.6 at f = 0.1, 2.5 and 4.7 instead of 0.9 and 1.8 at 0.25. H-Q8 confirmed*, but small: +0.006 and +0.008.
+- **H-Q9 and H-Q10 failed**: whether 10 % or all adopters are silent, 6.2-6.6 and 12.9-13.1 attackers are convicted. H-Q11*: the adopters lose 0.005 and 0.009 if all are silent.
+- H-Q12 and H-Q13 confirmed*: with uneven traffic, 1.0 and 2.2 fewer attackers are convicted, but the others still gain 0.028 and 0.060.
+
+## Follow-up: what silence adds, and why avoidance fails (grid U)
+Written after the results of grid Q and before any run of grid U. **New seeds 391-420**, 30 per cell, same tests, Holm over all hypotheses of grid U.
+
+**Why.** H-Q9 suggests that the *active* adopters supply much of the evidence against the threshold attacker (infer 0.3): they start as ordinary-looking sources, receipts are not marked, and the attacker spares them only after more than 30 % of
+their flows left the shortest candidate. No earlier grid ran active adopters alone against this attacker with unmarked receipts. For trained attackers, grid M did: 0.3-1.0 convictions without silent adopters, 3.5-9.5 with. So we already know the
+direction of H-U1. Nothing below was seen for infer 0.3 or infer 0.
+
+**Cells.** Attackers {infer 0.3, infer 0, trained network `mlp_mix`} x {none, silent share 0, 0.5, 1}; avoided by all sources with convicted attackers that turn against everybody or go on as before (`retaliate`); attackers that always drop x {none, stops,
+avoided by all}. 17 cells x 2 x 30 = 1,020 runs, rule `now`.
+- H-U1: trained attacker: silent share 0.5 convicts more than 0. H-U2: it gives the others a better delivery than 0.
+- H-U3: infer 0: silent share 0.5 convicts more than 0.
+- H-U4 (two-sided, no prediction): infer 0.3: convictions, silent share 0.5 minus 0. H-U5 (two-sided): the same for others' delivery.
+- H-U6 (two-sided): trained attacker: others' delivery, silent share 1 minus 0.5.
+- H-U7: infer 0.3, avoided by all, attackers go on as before: others' delivery above no defence.
+- H-U8: attackers that always drop, avoided by all: others' delivery above no defence.
+Whatever H-U4 and H-U5 show goes into the main text, next to Table 1.

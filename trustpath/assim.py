@@ -145,6 +145,7 @@ class ASConfig:
     replies: str = ""  # attackers drop replies instead of data; receipts cover data only ("one-way") or replies too ("two-way")
     # docs/PREREG_GAPS.md. Off by default.
     avoid: float = 0.0  # > 0: convicted attackers go on, against everybody, and this share of all sources routes around convicted ASes
+    retaliate: bool = True  # with avoid: a convicted attacker drops from everybody; False: it goes on as before
     victim_dests: float = 0.0  # > 0: attackers drop only packets to this random share of the ASes
     skew: float = 0.0  # > 0: the sources send at rates that follow a Zipf law with this exponent, in random order
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
@@ -592,7 +593,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     def attacks(a: int, src: int, epoch: int, disguised: bool = False, rest: tuple[int, ...] = ()) -> bool:
         if a not in malicious or (a in convicted and a not in ignored and not cfg.avoid) or epoch < cfg.watch:
             return False
-        if a in convicted and cfg.avoid:
+        if a in convicted and cfg.avoid and cfg.retaliate:
             return True  # nothing left to hide
         if cfg.victim_dests and to[0] not in hit_dests:
             return False

@@ -561,6 +561,9 @@ def test_convicted_attackers_that_go_on_are_avoided():
     assert shun["dropped_malicious"] < off["dropped_malicious"]
     assert stop["dropped_malicious"] <= shun["dropped_malicious"]
     assert shun["exposure_others"] < stop["exposure_others"]
+    spare = {**base, "attacker": "infer", "avoid": 1.0}
+    revenge, same = (run(ASConfig(**spare, retaliate=x), TINY) for x in (True, False))
+    assert same["dropped_malicious"] <= revenge["dropped_malicious"]
     with pytest.raises(ValueError):
         run(ASConfig(**base, avoid=1.0, convict_term=3), TINY)
 

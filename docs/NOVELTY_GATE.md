@@ -158,3 +158,19 @@ About 40 more queries (OpenAlex, Crossref, web) outside the narrow topic: econom
 | tulip (SOSP 2003), LIFEGUARD (SIGCOMM 2012), ASwatch (SIGCOMM 2015) | locating ordinary faults; AS reputation | cited |
 
 Verdict unchanged. Same limit as above.
+
+### Third pass (2026-12-31)
+
+Topics: cheating only under test, measurement cheating in Tor, mix networks, covert adversaries, security games, traffic concentration. Read: full texts, except speed tests (abstract) and covert adversaries (publisher's excerpt).
+
+| work | overlap | consequence |
+|---|---|---|
+| Diaz et al., mix networks with verifiable measurement packets | a lottery turns a random part of the clients' packets into measurements that no node recognizes beforehand | the strongest form of hidden probes found; cited with the difference: it hides packets inside a mix network, where senders are hidden and routes random. Path choice as a leak does not arise |
+| Dingledine et al., reputation in mix networks | test messages | cited |
+| PeerFlow; deflation attacks on Tor measurement | relays recognize their measurement | cited: being good only under test is NOT new |
+| Emission defeat devices; speed tests | the same outside anonymity networks | cited |
+| Covert adversaries (Aumann, Lindell) | adversaries that cheat only if unlikely to be caught | cited |
+| Labovitz et al. (SIGCOMM 2010) | traffic concentration | basis of the uneven-traffic test |
+| Spoiled Onions; Stackelberg security games | scanning for bad exits; randomized placement | read, not cited: the point is covered by the works above |
+
+Verdict: still no earlier work found on inferring observers from path choice, or on observers that give up avoidance for that reason. The claim is now narrower: against a simple threshold attacker, not being marked is enough (grid U).

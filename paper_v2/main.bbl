@@ -129,6 +129,32 @@ B.~Arzani, S.~Ciraci, L.~Chamon, Y.~Zhu, H.~Liu \emph{et~al.}, ``007:
   Democratically finding the cause of packet drops,'' in \emph{Proc. USENIX
   NSDI}, 2018, arXiv:1802.07222.
 
+\bibitem{defeatdevice}
+M.~Contag, G.~Li, A.~Pawlowski, F.~Domke, K.~Levchenko, T.~Holz, and S.~Savage,
+  ``How they did it: An analysis of emission defeat devices in modern
+  automobiles,'' in \emph{IEEE Symposium on Security and Privacy (SP)}, 2017,
+  pp. 231--250.
+
+\bibitem{peerflow}
+A.~Johnson, R.~Jansen, N.~Hopper, A.~Segal, and P.~Syverson, ``{PeerFlow}:
+  Secure load balancing in {Tor},'' \emph{Proceedings on Privacy Enhancing
+  Technologies}, vol. 2017, no.~2, pp. 74--94, 2017.
+
+\bibitem{deflation}
+R.~Tao, R.~Wails, C.~Daly, J.~Trombo, M.~Sherr, and B.~E. Ujcich, ``Punching
+  down: Deflation attacks on the {Tor} network,'' in \emph{Workshop on Privacy
+  in the Electronic Society (WPES)}, 2026, pp. 139--144.
+
+\bibitem{speedbias}
+V.~Pournaghshband and L.~Ng, ``Fingerprinting and biasing bandwidth
+  measurements,'' in \emph{Security and Privacy in Communication Networks
+  (SecureComm)}, 2026, pp. 103--112.
+
+\bibitem{covert}
+Y.~Aumann and Y.~Lindell, ``Security against covert adversaries: Efficient
+  protocols for realistic adversaries,'' in \emph{Theory of Cryptography
+  (TCC)}, ser. LNCS, 2007, pp. 137--156.
+
 \bibitem{coward}
 B.~Liu, J.~T. Chiang, J.~J. Haas, and Y.-C. Hu, ``Coward attacks in vehicular
   networks,'' \emph{ACM SIGMOBILE Mobile Computing and Communications Review},
@@ -205,6 +231,11 @@ C.~Pu and S.~Lim, ``Spy vs. spy: Camouflage-based active detection in energy
   harvesting motivated networks,'' in \emph{IEEE Military Communications
   Conference (MILCOM)}, 2015, pp. 903--908.
 
+\bibitem{mixrep}
+R.~Dingledine, M.~J. Freedman, D.~Hopwood, and D.~Molnar, ``A reputation system
+  to increase {MIX}-net reliability,'' in \emph{Information Hiding (IH)}, ser.
+  LNCS, 2001, pp. 126--141.
+
 \bibitem{miranda}
 H.~Leibowitz, A.~M. Piotrowska, G.~Danezis, and A.~Herzberg, ``No right to
   remain silent: Isolating malicious mixes,'' in \emph{USENIX Security
@@ -213,6 +244,11 @@ H.~Leibowitz, A.~M. Piotrowska, G.~Danezis, and A.~Herzberg, ``No right to
 \bibitem{mixtom}
 C.~Wu and T.~Song, ``{MixTom}: Observability-guided non-intrusive
   identification of malicious nodes in mixnets,'' arXiv:2612.47776, 2026.
+
+\bibitem{mixrel}
+C.~Diaz, H.~Halpin, and A.~Kiayias, ``Decentralized reliability estimation for
+  low-latency mixnets,'' in \emph{IEEE European Symposium on Security and
+  Privacy (EuroS\&P)}, 2026, pp. 436--454.
 
 \bibitem{acting}
 X.~Wang, ``Strategically acting on information,'' arXiv:2412.10564, 2024.
@@ -379,6 +415,11 @@ W.~Hoeffding, ``Probability inequalities for sums of bounded random
 S.~L. Warner, ``Randomized response: A survey technique for eliminating evasive
   answer bias,'' \emph{Journal of the American Statistical Association},
   vol.~60, no. 309, pp. 63--69, 1965.
+
+\bibitem{labovitz}
+C.~Labovitz, S.~Iekel-Johnson, D.~McPherson, J.~Oberheide, and F.~Jahanian,
+  ``Internet inter-domain traffic,'' in \emph{ACM SIGCOMM Conference}, 2010,
+  pp. 75--86.
 
 \bibitem{trimmed}
 D.~Yin, Y.~Chen, K.~Ramchandran, and P.~Bartlett, ``{Byzantine}-robust

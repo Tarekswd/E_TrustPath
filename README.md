@@ -16,6 +16,8 @@ ordinary paths and only records what arrives.
 ```bash
 python3 experiments/run_as.py P1 30       # one grid (all grids: see the head of run_as.py) -> results/as-P1-30seeds/
 python3 experiments/stats_adaptive.py     # tables and tests for the grids P1 to P5
+python3 experiments/stats_gaps.py         # grid Q: consequences, destinations, uneven traffic
+python3 experiments/stats_silence.py      # grid U: what silence adds to not being marked
 ```
 Hypotheses were registered before the runs (docs/PREREG_*.md), including those that failed. Proofs: [docs/THEORY.md](docs/THEORY.md).
 Related work checked: [docs/NOVELTY_GATE.md](docs/NOVELTY_GATE.md). [paper/](paper/) holds an earlier, unpublished manuscript on partial deployment.

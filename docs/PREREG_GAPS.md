@@ -58,3 +58,13 @@ avoided by all}. 17 cells x 2 x 30 = 1,020 runs, rule `now`.
 - H-U7: infer 0.3, avoided by all, attackers go on as before: others' delivery above no defence.
 - H-U8: attackers that always drop, avoided by all: others' delivery above no defence.
 Whatever H-U4 and H-U5 show goes into the main text, next to Table 1.
+
+## Results of grid U (2026-12-31, results/stats_silence.md; * = significant after Holm)
+Values are for m = 5 % and 10 %.
+- H-U1 and H-U2 confirmed*: against the trained attacker, half silence adds 4.2 and 10.3 convictions (0.1 and 0.1 without it) and 0.018 and 0.046 of the others' delivery.
+- **H-U3 failed, and the opposite holds at 10 %**: at infer 0, half silence convicts 0.3 (n.s.) and 1.8* attackers fewer than active adopters alone. The others' delivery is the same.
+- H-U4: at infer 0.3, +0.6 and +1.0 convictions, n.s. H-U5: others' delivery +0.006 (n.s., p = 0.08) and +0.011*. **So the advantage over marked systems in Table 1 comes mostly from the missing mark, not from silence.** The paper now says this in the
+  abstract, the results, and the conclusion.
+- H-U6: all silent instead of half: +0.006 (n.s., p = 0.08) and +0.012*.
+- H-U7 confirmed*: +0.013 and +0.020 if the avoided attackers go on as before. H-U8 confirmed*: +0.026 and +0.041.
+- Why avoidance is weak: 7.9 and 14.8 % of the adopters' flows have no candidate without an attacker.

@@ -143,6 +143,10 @@ class ASConfig:
     solo: float = 0.0  # > 0: also convict if one reporter alone sees this failure share after convict_min_obs observations
     volunteer: str = ""  # who adopts: "" = random; "cone" = neighbours in the topology; "irregular" = those that switch paths most
     replies: str = ""  # attackers drop replies instead of data; receipts cover data only ("one-way") or replies too ("two-way")
+    # docs/PREREG_GAPS.md. Off by default.
+    avoid: float = 0.0  # > 0: convicted attackers go on, against everybody, and this share of all sources routes around convicted ASes
+    victim_dests: float = 0.0  # > 0: attackers drop only packets to this random share of the ASes
+    skew: float = 0.0  # > 0: the sources send at rates that follow a Zipf law with this exponent, in random order
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
 
@@ -371,6 +375,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         raise ValueError("scapegoats needs dests and excludes liars")
     if cfg.replies and (cfg.delay or cfg.scapegoats or cfg.evidence != "sources" or cfg.attacker in ("sleuth", "budget")):
         raise ValueError("replies needs evidence of sources and excludes delay, scapegoats and attackers sleuth and budget")
+    if not (0.0 <= cfg.avoid <= 1.0 and 0.0 <= cfg.victim_dests <= 1.0) or cfg.skew < 0:
+        raise ValueError("avoid and victim_dests in [0, 1], skew >= 0")
+    if cfg.avoid and (cfg.convict_term or cfg.enforce < 1.0 or cfg.attacker == "sleuth"):
+        raise ValueError("avoid is a consequence of its own: no convict_term, no enforce, not with attacker sleuth")
     if cfg.snapshot:
         data = Path(data).with_name(f"{cfg.snapshot}.as-rel2.txt.bz2")
     if cfg.attacker == "learned" and weights is None:
@@ -415,6 +423,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             order = sorted(sources, key=lambda a: (-_habit(cfg, a), a))
         adopters = set(order[:len(adopters)])
     victims = set(random.Random(cfg.seed * 7919 + 20).sample(sources, cfg.victims)) if cfg.victims else set()
+    heeding = set(random.Random(cfg.seed * 7919 + 21).sample(sources, round(cfg.avoid * len(sources))))
+    hit_dests = set(random.Random(cfg.seed * 7919 + 22).sample(nodes, round(cfg.victim_dests * len(nodes))))
+    weights_by_rank = [1.0 / k ** cfg.skew for k in range(1, len(sources) + 1)]
+    ranked_sources = random.Random(cfg.seed * 7919 + 23).sample(sources, len(sources))
     silent = (set(random.Random(cfg.seed * 7919 + 10).sample(sorted(adopters), round(cfg.silent * len(adopters))))
               if cfg.silent else set())
     known = set(random.Random(cfg.seed * 7919 + 16).sample(sorted(silent), round(cfg.exposed * len(silent))))
@@ -578,7 +590,11 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     spent: dict[int, int] = {}  # attacker "budget": packets dropped by each malicious AS in the current epoch
 
     def attacks(a: int, src: int, epoch: int, disguised: bool = False, rest: tuple[int, ...] = ()) -> bool:
-        if a not in malicious or (a in convicted and a not in ignored) or epoch < cfg.watch:
+        if a not in malicious or (a in convicted and a not in ignored and not cfg.avoid) or epoch < cfg.watch:
+            return False
+        if a in convicted and cfg.avoid:
+            return True  # nothing left to hide
+        if cfg.victim_dests and to[0] not in hit_dests:
             return False
         if (cfg.pulse and (epoch - cfg.watch) % cfg.pulse) or (cfg.victims and src not in victims):
             return False
@@ -787,7 +803,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             replica_of[dst] = [dst, *extra]
         return replica_of[dst]
 
-    now = [0]
+    now, to = [0], [0]  # current epoch and destination
     for epoch in range(cfg.epochs):
         now[0] = epoch
         if agree is not None:
@@ -800,7 +816,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         spent.clear()
         measuring = epoch >= cfg.warmup
         for _ in range(cfg.flows_per_epoch):
-            src = flow_rng.choice(sources)
+            src = flow_rng.choices(ranked_sources, weights_by_rank)[0] if cfg.skew else flow_rng.choice(sources)
             dst = flow_rng.choice(favourites[src] if cfg.dests else nodes)
             if dst == src:
                 continue
@@ -811,6 +827,9 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 cands = pf.paths(src, dst)
             if cfg.link_down:
                 cands = [p for p in cands if alive(p, epoch)]
+            if convicted and src in heeding:  # convictions are public, so attackers judge path choice against what is left
+                cands = [p for p in cands if convicted.isdisjoint(p[1:-1])] or cands
+            to[0] = dst
             grp = "adopter" if src in adopters else "other"
             if not cands:
                 unreachable += measuring
@@ -927,7 +946,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 st[1] += delivered
                 st[2] += crosses
                 crossing += crosses
-                if src in victims and src not in adopters:
+                if (src in victims or dst in hit_dests) and src not in adopters:
                     for i, x in enumerate((1, delivered, crosses, attacked)):
                         roles["victim"][i] += x
                 if src in silent or src not in adopters:

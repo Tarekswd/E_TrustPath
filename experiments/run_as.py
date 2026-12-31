@@ -460,6 +460,20 @@ def grid(name, seeds):
                     for way in ("one-way", "two-way"):
                         for rule in RULES_P.values():
                             yield ASConfig(**{**q, **rule, "replies": way})
+        elif name == "Q":
+            # exactly as pre-registered in docs/PREREG_GAPS.md, on new seeds 361-390
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 360, mal_frac=m, **INFER3)
+                yield ASConfig(**{**q, **RULES_P["none"]})
+                for rule in ("now", "slow"):
+                    for a in (0.0, 0.5, 1.0):
+                        yield ASConfig(**{**q, **RULES_P[rule], "avoid": a})
+                for rule in RULES_P.values():
+                    for f in (0.1, 0.25, 0.5):
+                        yield ASConfig(**{**q, **rule, "victim_dests": f})
+                    yield ASConfig(**{**q, **rule, "skew": 1.0})
+                for share in (0.1, 0.25, 0.75, 1.0):
+                    yield ASConfig(**{**q, **RULES_P["now"], "silent": share})
         elif name == "smoke":
             yield ASConfig(seed=s, adopt_frac=0.5, epochs=6, warmup=2, flows_per_epoch=100)
         else:

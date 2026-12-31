@@ -552,3 +552,26 @@ def test_volunteers_are_as_many_as_drawn_adopters_but_not_random():
         assert r["flows"] > 0 and not math.isnan(r["delivery_adopters"])
     with pytest.raises(ValueError):
         run(ASConfig(**{**REAL, "natural": 0.0}, volunteer="irregular"), TINY)
+
+
+def test_convicted_attackers_that_go_on_are_avoided():
+    base = {**REAL, "attacker": "always", "epochs": 12, "flows_per_epoch": 300, "silent": 1.0}
+    off, stop, shun = (run(ASConfig(**{**base, **c}), TINY) for c in (dict(convict_tau=0.0), {}, dict(avoid=1.0)))
+    assert stop["convicted_true"] and shun["convicted_true"]
+    assert shun["dropped_malicious"] < off["dropped_malicious"]
+    assert stop["dropped_malicious"] <= shun["dropped_malicious"]
+    assert shun["exposure_others"] < stop["exposure_others"]
+    with pytest.raises(ValueError):
+        run(ASConfig(**base, avoid=1.0, convict_term=3), TINY)
+
+
+def test_attackers_can_pick_destinations():
+    base = {**REAL, "attacker": "always", "convict_tau": 0.0}
+    full, every, some = (run(ASConfig(**base, victim_dests=x), TINY) for x in (0.0, 1.0, 0.3))
+    assert every["dropped_malicious"] == full["dropped_malicious"] > some["dropped_malicious"] > 0
+    assert some["delivery_victims"] < some["delivery_others"]
+
+
+def test_skewed_sources_send_most_of_the_traffic():
+    even, skewed = (run(ASConfig(**REAL, skew=x), TINY) for x in (0.0, 1.0))
+    assert even["delivery_all"] != skewed["delivery_all"] and skewed["flows"] > 0

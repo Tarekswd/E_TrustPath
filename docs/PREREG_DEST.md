@@ -1,4 +1,4 @@
-# Pre-registration: evidence in accounts per destination (grid Z)
+# Pre-registration: evidence in accounts per destination (grid ZD)
 Written 2027-01-01 before any run of the grid. **New seeds 601-630**, 30 per cell, m = 5 % and 10 %, silent adopters (half of the adopters), attackers infer 0.3, otherwise as in PREREG_REALISM.md. Paired sign-flip tests, Holm over all hypotheses of the grid.
 
 **Why.** Attackers that drop only packets to a few destinations hide in the average over all destinations. The paper named evidence per destination as the natural remedy and did not test it.

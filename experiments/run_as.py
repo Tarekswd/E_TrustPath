@@ -22,6 +22,7 @@ grid:
   V, CW, CT, R, AL, M, FULL3  visible receipts, published systems, robustness, low adoption, trained attackers, whole graph, seeds 241-270
       (docs/PREREG_REALISM.md); RS-<date>  the snapshot rows of grid R on an earlier CAIDA file in data/
   L   infiltrators among the adopters, seeds 271-300 (docs/PREREG_INFILTRATORS.md)
+  Z         certified rule with accounts per destination, seeds 601-630
   P1 .. P5  patient attackers and the slow rule, framing by attackers, few victims, volunteers, dropped replies, seeds 331-360
       (docs/PREREG_ADAPTIVE.md)
   smoke  a few runs for CI (needs the CAIDA snapshot)
@@ -488,6 +489,18 @@ def grid(name, seeds):
                 q = dict(COMMON_R, seed=s + 480 + extra, mal_frac=0.1, **INFER3)
                 for j in (1, 2):
                     yield ASConfig(**{**q, **cert, **none, **named, "certify_cover": j})
+        elif name == "Z":
+            # exactly as pre-registered in docs/PREREG_DEST.md, on new seeds 601-630
+            cert, named = dict(SYSTEMS["silent"], certify=0.05), dict(aim=3, aim_at="suspects")
+            dest = dict(cert, certify_by_dest=True)
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 600, mal_frac=m, **INFER3)
+                for f in (0.1, 0.25, 0.0):
+                    for rule in (SYSTEMS["none"], RULES_P["slow"], cert, dest, dict(cert, **named), dict(dest, **named)):
+                        yield ASConfig(**{**q, **rule, "victim_dests": f})
+                for rule in (cert, dest):
+                    for c in (dict(receipt_frac=0.0), dict(certify_liars=3)):
+                        yield ASConfig(**{**q, **rule, **c, "victim_dests": 0.1})
         elif name in ("P1", "P2", "P3", "P4", "P5"):
             # exactly as pre-registered in docs/PREREG_ADAPTIVE.md, on new seeds 331-360
             for m in (0.05, 0.1):

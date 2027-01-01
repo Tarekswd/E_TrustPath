@@ -250,6 +250,15 @@ Suppose a rule convicts a given honest AS with probability at most alpha wheneve
 issues any, as does a member before x. The failure then has the same suspects, because all of them lie between the same two receipts. So the evidence has the same distribution in both worlds, and in world 2 the probability is at most alpha. QED
 Together with Theorem 19: J co-suspects cost evidence because they must. What helps is evidence that separates the ASes: receipts that cut the path between them, or members that reach x on paths without the members of Y.
 
+## Theorem 21 (accounts per destination)
+Theorems 15 and 19 hold if each reporter splits its bets among accounts, as long as the account of a packet is fixed before its outcome, for example by its destination, and if W is the average over several such splits. The factor of reporter r in one split is the product over its accounts of 1 - w + w * wealth(account).
+For each split and each w, leave out at most L reporters, those whose factors raise the product most.
+
+*Proof.* Let M be the average of the same products over the honest reporters, without failures that have an attacker among the suspects. A packet belongs to one account of one reporter in each split, and its expected factor given the past is at most 1; products over accounts and reporters and averages over w and splits keep this.
+So M is a nonnegative supermartingale with M_0 = 1. For one split and one w, leaving out the at most L reporters that raise the product most gives the smallest product that leaving out any set of at most L reporters can give, in particular the set of the liars. So it is at most the product over the honest reporters, and W <= M. The rest is as in Theorem 15. QED
+
+Why it helps: an attacker that spares most destinations leaves most accounts of a reporter without failures. Each of these costs at most the factor 1 - w, whereas in a single account every spared packet divides the evidence. The mixture with the unsplit bets costs at most the factor 2 in W. In Theorem 17, K grows by log 2 for the unsplit part.
+
 ## Aiming by destination (grid X; no theorem, one remark)
 Theorem 15 holds "whatever paths the reporters choose", and destinations are part of that choice: the proof uses only that a choice is made before the packet is sent. So members may look at the evidence so far, suspect an AS on weak grounds and send further packets to its customers, and the same evidence may be used
 to suspect and to convict. No fresh sample is needed. What aiming gives up is Theorem 7: the traffic of a member differs from that of others, so an attacker that looks at destinations can learn something. Grid X measures both sides.

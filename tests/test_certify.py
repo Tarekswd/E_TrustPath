@@ -93,3 +93,29 @@ def test_cover_needs_as_many_other_explanations_and_the_search_is_exact():
         assert book.guilty(1, set()) == brute
         seen.add((cover, brute))
     assert len(seen) >= 6
+
+
+def test_accounts_per_destination_find_an_attack_on_one_destination_and_keep_the_bound():
+    for by_dest in (False, True):
+        book = Ledger(0.05, 0.05, 0, 300, 1, by_dest)
+        for r in range(10):
+            for d in range(20):
+                for _ in range(10):
+                    hit = d == 0 and r < 3
+                    book.record(r, [] if hit else [1], [1] if hit else [], d)
+        assert book.guilty(1, set()) == by_dest
+    rng, hits = random.Random(4), 0
+    for _ in range(300):
+        book = Ledger(0.05, 0.05, 0, 1, 1, True)
+        for i in range(200):
+            lost = rng.random() < 0.05
+            book.record(i % 5, [] if lost else [1], [1] if lost else [], rng.randrange(3))
+            if book.guilty(1, set()):
+                hits += 1
+                break
+    assert hits <= 25  # 15 expected at most
+    book = Ledger(0.05, 0.05, 2, 300, 1, True)
+    for r in range(2):
+        for i in range(500):
+            book.record(r, [], [1], i % 7)
+    assert not book.guilty(1, set())

@@ -14,3 +14,11 @@ Cells: attackers drop packets to a share f = 0.1, 0.25 of the ASes, or to all; e
 - H-Z5: with aiming at f = 0.1, accounts per destination convict more than the plain certified rule with aiming.
 - H-Z6, H-Z7: at f = 0.1 and 0.25, accounts per destination with aiming raise the delivery of non-adopters' flows to the chosen destinations (`delivery_victims`) over no defence.
 - Reported without a test: share of runs with a false conviction (at most 0.05 is promised with receipts as long as assumption (c) holds), no receipts, L = 3.
+
+## Results (2027-01-01, 1,320 runs; results/stats_dest.md)
+- H-Z1, H-Z2, H-Z5, H-Z7 confirmed at both m: accounts per destination add 0.7 and 1.9 convictions at f = 0.1, 0.7 and 1.5 at f = 0.25, and 1.0 and 2.6 at f = 0.1 with aim. With aim they raise the delivery to the chosen destinations at f = 0.25 by 0.023 and 0.043.
+- **H-Z3 confirmed only at m = 10 %** (+1.4 over the slow rule); at 5 % +0.4, not significant.
+- **H-Z4 failed**: no price was found if all destinations are attacked (-0.07 and -0.03, not significant).
+- **H-Z6 failed**: at f = 0.1 the gain in delivery to the chosen destinations (0.008 and 0.017) is not significant after correction.
+- Most attackers still escape at f = 0.1 (4.0 of 28 convicted at best), and with L = 3 nearly nobody is convicted.
+- False convictions: with receipts and L = 0, 7 of 360 runs with accounts per destination and 1 of 360 without (not tested; one cell of 30 runs had 3). In all of them, an honest AS shared suspicion with two or more undetected attackers, so assumption (c) did not hold for J = 1. Accounts per destination were not combined with J > 1.

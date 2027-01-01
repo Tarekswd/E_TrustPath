@@ -1,0 +1,5 @@
+seed 426, m 0.1, receipts 0.0, destinations 0.0: honest AS convicted on 16 failures, 3 attackers among their suspects
+seed 429, m 0.1, receipts 0.0, destinations 0.0: honest AS convicted on 34 failures, 5 attackers among their suspects
+seed 431, m 0.1, receipts 0.05, destinations 0.0: honest AS convicted on 29 failures, 2 attackers among their suspects
+seed 431, m 0.1, receipts 0.05, destinations 0.25: honest AS convicted on 39 failures, 3 attackers among their suspects
+seed 435, m 0.1, receipts 0.0, destinations 0.0: honest AS convicted on 84 failures, 2 attackers among their suspects

@@ -174,3 +174,19 @@ Topics: cheating only under test, measurement cheating in Tor, mix networks, cov
 | Spoiled Onions; Stackelberg security games | scanning for bad exits; randomized placement | read, not cited: the point is covered by the works above |
 
 Verdict: still no earlier work found on inferring observers from path choice, or on observers that give up avoidance for that reason. The claim is now narrower: against a simple threshold attacker, not being marked is enough (grid U).
+
+### Fourth pass (2026-12-31 and 2027-01-01): certified conviction and aiming by destination
+
+Queries: about 15 (arXiv index, web, Consensus). Read: full text of MixTom and Concilium, introduction and related work of Arrigoni et al.; abstracts of the rest.
+
+| work | overlap | consequence |
+|---|---|---|
+| MixTom (Wu and Song, arXiv 2612.47776, 30 Dec 2026); SMRT (DSC 2022, known only through MixTom) | locate dropping mixes from path results; later rounds prefer paths with suspicious links; probes replace cover messages so that traffic looks the same | concentrating probes on suspects is NOT new, also against malicious nodes. Different: one manager probes, sources do not gain or lose by their paths, attackers that infer probing from traffic patterns are out of scope, threshold without a guarantee |
+| Rish et al. 2005 (active probing), Arrigoni et al. 2021 (progressive tomography) | next probe chosen from earlier results, ordinary failures | cite |
+| Zhou et al. (arXiv 2605.07002), Bortolato (2611.37583) | betting tests stay valid if samples are chosen on the way | that re-use of evidence is valid is NOT new; we only apply it |
+| Fellouris, Bayraktar, Lai 2016; Benjamini and Heller 2008; Xie and Siegmund | leave out the largest statistics; mixtures | tools of Theorem 15, credited there |
+| Concilium (DSN 2007) | accusations with a bounded error, overlay forwarding | cite: bounding false accusations is NOT new; there with a fixed model and no observers that attackers avoid |
+| Ramtin, Nain, Towsley 2025 (2509.17778) | damage a covert adversary can do before detection | cite next to Theorem 17; one stream, no sources that are spared |
+
+Verdict: no earlier work found that (a) bounds false convictions when attackers choose whom they spare, suspicion is shared and some reporters lie, together with the matching impossibility (Proposition 16); (b) lets hidden members aim through destinations and measures what it costs attackers to look at them.
+Limit: index searches; paywalled texts not read.

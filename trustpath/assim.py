@@ -152,6 +152,7 @@ class ASConfig:
     # docs/PREREG_CERTIFY.md. Off by default.
     certify: float = 0.0  # > 0: the only conviction rule is certify.Ledger, with this bound on false convictions per run
     certify_liars: int = 0  # ... which holds with up to this many lying reporters
+    certify_cover: int = 1  # ... and up to this many attackers, not convicted yet, that share suspicion with an honest AS
     certify_loss: float = 0.05  # ... if an honest stretch between receipts loses at most this share
     aim: int = 0  # extra packets per epoch of each silent adopter, sent to customers of transit ASes that need witnesses
     aim_at: str = "all"  # "all": every transit AS that is not convicted; "suspects": half of them at ASes with a failure share >= certify_loss; "anywhere": random destinations (control)
@@ -499,7 +500,9 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             return ()
         return list(path[1:t]), [path[t]]
 
-    ledger = Ledger(cfg.certify_loss, cfg.certify, cfg.certify_liars, len(transit)) if cfg.certify else None
+    ledger = Ledger(cfg.certify_loss, cfg.certify, cfg.certify_liars, len(transit), cfg.certify_cover) if cfg.certify else None
+
+    shared: dict[int, int] = {}
 
     def testify(src: int, path: tuple[int, ...], ok: bool, drop_idx: int) -> None:
         lie = lied(src, path, ok, drop_idx)
@@ -1033,6 +1036,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                 works = {a for p, (n, bad) in tunnel.items() if n >= 3 and bad / n < 0.5 for a in p[1:-1]}
                 named = hitting_set([set(p[1:-1]) - works for p, (n, bad) in tunnel.items() if n >= 3 and bad / n >= 0.5])
                 pending += [(epoch + cfg.convict_delay, a, judgements) for a in named if a in is_transit and a not in convicted]
+            if ledger:  # how many attackers share suspicion with an honest AS when it is judged
+                for a in transit:
+                    if a not in malicious:
+                        shared[a] = max(shared.get(a, 0), len(ledger.partners(a, convicted) & malicious))
             while True:
                 found: list[tuple[float, int]] = []
                 for a in transit if cfg.evidence != "tunnel" else ():
@@ -1176,6 +1183,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         "drop_others": role(3, 2, "other"),
         "mean_suspects": suspects[0] / suspects[1] if suspects[1] else float("nan"),
         "convictable": convictable,
+        "shared_max": max(shared.values(), default=0),
+        "shared_beyond": sum(n > cfg.certify_cover for n in shared.values()),
         "beyond_liars": sum(len(ledger.bad.get(a, ())) > cfg.certify_liars for a in malicious) if ledger else 0,
         "unreachable": unreachable,
         "loc_auc": auc,

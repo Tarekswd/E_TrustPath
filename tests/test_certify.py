@@ -72,3 +72,24 @@ def test_an_as_that_is_not_convicted_stays_below_the_ceiling():
             for win, lose in zip(book.win, book.lose):
                 for w in STAKES:
                     assert b * win + (n - b) * lose < math.log(280 * len(STAKES) / 0.05) + min(n, reporters) * math.log(len(BETS) / w)
+
+
+def test_cover_needs_as_many_other_explanations_and_the_search_is_exact():
+    from itertools import combinations
+    book = Ledger(0.05, 0.05, 0, 300, 2)
+    for r in range(6):
+        for i in range(20):
+            book.record(r, [], [1, 2 + i % 2])  # 2 and 3 together explain everything
+    assert Ledger.guilty(book, 2, {1}) is False and not book.guilty(1, set())
+    book.cover = 1
+    assert book.guilty(1, set())
+    rng, seen = random.Random(3), set()
+    for _ in range(150):
+        cover = rng.randint(0, 3)
+        book = Ledger(0.05, 0.05, 0, 20, cover)
+        for _ in range(rng.randint(10, 120)):
+            book.record(rng.randint(0, 5), [], [1, *rng.sample(range(2, 9), rng.randint(0, 3))]) if rng.random() < 0.6 else book.record(rng.randint(0, 5), [1], [])
+        brute = all(book.wealth(1, frozenset(y)) >= book.limit for k in range(cover + 1) for y in combinations(range(2, 9), k))
+        assert book.guilty(1, set()) == brute
+        seen.add((cover, brute))
+    assert len(seen) >= 6

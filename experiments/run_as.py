@@ -471,6 +471,23 @@ def grid(name, seeds):
                 few = dict(named[3], liar_frac=0.04)  # 3 of the 75 members
                 yield ASConfig(**{**q, **SYSTEMS["silent"], **few})
                 yield ASConfig(**{**q, **cert, **few, "certify_liars": 3})
+        elif name == "J":
+            # exactly as pre-registered in docs/PREREG_COVER.md, on new seeds 481-510 (and 511-600 for the bound)
+            cert, named, none = dict(SYSTEMS["silent"], certify=0.05), dict(aim=3, aim_at="suspects"), dict(receipt_frac=0.0)
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 480, mal_frac=m, **INFER3)
+                yield ASConfig(**{**q, **SYSTEMS["none"]})
+                for c in ({}, none):
+                    for aim in ({}, named):
+                        for j in (1, 2, 3, 99):
+                            yield ASConfig(**{**q, **cert, **c, **aim, "certify_cover": j})
+                for j in (1, 2):
+                    yield ASConfig(**{**q, **cert, **named, "receipt_frac": 1.0, "certify_cover": j})
+                yield ASConfig(**{**q, **cert, **named, "certify_liars": 3, "certify_cover": 2})
+            for extra in (30, 60, 90):
+                q = dict(COMMON_R, seed=s + 480 + extra, mal_frac=0.1, **INFER3)
+                for j in (1, 2):
+                    yield ASConfig(**{**q, **cert, **none, **named, "certify_cover": j})
         elif name in ("P1", "P2", "P3", "P4", "P5"):
             # exactly as pre-registered in docs/PREREG_ADAPTIVE.md, on new seeds 331-360
             for m in (0.05, 0.1):

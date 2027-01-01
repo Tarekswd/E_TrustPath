@@ -233,6 +233,21 @@ If no other AS can explain the failures at x and L = 0, then D_S <= b, and (1) b
 Conditioning on "not convicted" alone would be wrong, because the convictions depend on S; the event is therefore part of the probability. After j enforced convictions, count the possible records as in Theorem 9: the right-hand side grows by the factor (N J)^j, J the number of judgements,
 which is useless for small k. The corollary does not cover aimed packets (below): members that aim do not send the same traffic as others.
 
+## Theorem 19 (several attackers under shared suspicion)
+Rule of Theorem 15, but for a number J >= 0: convict x if W >= N / alpha for every set Y of at most J ASes, where the failures with a suspect in Y or in C are left out. Assume (a) and (b), and (c_J): at most J attackers that are not convicted yet are ever suspects together with the same honest AS.
+Then the probability that any honest AS is ever convicted is at most alpha. For J = 1 this is Theorem 15. If J is at least the number of other suspects, only failures with x as the sole suspect count, and (c_J) is not needed.
+
+*Proof.* As for Theorem 15, with Y = the set of the attackers of (c_J): no failure that is left has an attacker as suspect. M, the wealth of the honest reporters without failures that have an attacker among the suspects, does not depend on J. For the last sentence, take Y = all other suspects. QED
+
+The minimum over Y need not be searched in full: leaving out more failures never raises W, so a branch ends with "holds" if W stays high without all ASes that are still free, and with "fails" as soon as W is too low (certify.py, exact).
+
+## Proposition 20 (what no rule can do against shared suspicion)
+Suppose a rule convicts an honest AS with probability at most alpha whenever at most J attackers, not convicted yet, are suspects together with it. If in every run there is a set Y, |Y| <= J, fixed in advance, such that each failure with x among the suspects also has a member of Y among them, then the rule convicts x with probability at most alpha, even if x is an attacker.
+
+*Proof.* World 1: x drops. World 2: x is honest, the members of Y are attackers, and each packet that x would have dropped is dropped by a member of Y among its suspects. Colluding attackers can do so: they know the strategy of x and share its random numbers; if the member of Y comes after x on the path, x forwards the packet and the member drops it and withholds its receipt if it
+issues any, as does a member before x. The failure then has the same suspects, because all of them lie between the same two receipts. So the evidence has the same distribution in both worlds, and in world 2 the probability is at most alpha. QED
+Together with Theorem 19: J co-suspects cost evidence because they must. What helps is evidence that separates the ASes: receipts that cut the path between them, or members that reach x on paths without the members of Y.
+
 ## Aiming by destination (grid X; no theorem, one remark)
 Theorem 15 holds "whatever paths the reporters choose", and destinations are part of that choice: the proof uses only that a choice is made before the packet is sent. So members may look at the evidence so far, suspect an AS on weak grounds and send further packets to its customers, and the same evidence may be used
 to suspect and to convict. No fresh sample is needed. What aiming gives up is Theorem 7: the traffic of a member differs from that of others, so an attacker that looks at destinations can learn something. Grid X measures both sides.

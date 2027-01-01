@@ -20,7 +20,11 @@ python3 experiments/stats_gaps.py         # grid Q: consequences, destinations, 
 python3 experiments/stats_silence.py      # grid U: what silence adds to not being marked
 python3 experiments/stats_certify.py      # grid W: conviction with a proven error bound
 python3 experiments/stats_aim.py          # grid X: members that aim at suspected ASes
+python3 experiments/stats_cover.py        # grid J: the bound when several attackers share suspicion
+python3 experiments/stats_dest.py         # grid ZD: evidence in accounts per destination
 python3 experiments/why_false.py X        # why the bound failed in some runs (also W)
+python3 experiments/table_ci.py           # confidence intervals for every table of the paper
+python3 experiments/sortition_cost.py     # secret draw of the members (RFC 9381): cost and size of the set
 ```
 Hypotheses were registered before the runs (docs/PREREG_*.md), including those that failed. Proofs: [docs/THEORY.md](docs/THEORY.md).
 Related work checked: [docs/NOVELTY_GATE.md](docs/NOVELTY_GATE.md). [paper/](paper/) holds an earlier, unpublished manuscript on partial deployment.

@@ -190,3 +190,15 @@ Queries: about 15 (arXiv index, web, Consensus). Read: full text of MixTom and C
 
 Verdict: no earlier work found that (a) bounds false convictions when attackers choose whom they spare, suspicion is shared and some reporters lie, together with the matching impossibility (Proposition 16); (b) lets hidden members aim through destinations and measures what it costs attackers to look at them.
 Limit: index searches; paywalled texts not read.
+
+### Fifth pass (2027-01-01): several attackers under shared suspicion, accounts per destination
+
+Queries: identifiability of failed nodes, guarantees against false accusation with several adversaries. Read: abstract, definitions, conditions and conclusion of the first two; the rest as search excerpts.
+
+| work | overlap | consequence |
+|---|---|---|
+| Ma et al., node failure localization via network tomography (IMC 2014), and follow-ups | up to k failures are identifiable if no k nodes cover all measured paths through another one | the covering condition of Proposition 20 is NOT new for ordinary faults; cited there. New: attackers that choose what they drop and withhold, and a bound on false convictions |
+| Barak, Goldberg, Xiao (EUROCRYPT 2008) | secure localization on one path needs a secret key at every node | cited: our rule works without receipts because it combines many sources and paths and accepts a stated error |
+| mixtures over affected streams (cited since pass 4) | bets spread over streams | accounts per destination (Theorem 21) apply this idea; only the use against attackers that choose destinations is ours |
+
+Verdict unchanged for the main claim. Theorems 19 and 21 are extensions of known tools, and the paper says so.

@@ -1,6 +1,6 @@
 # Ideas for the next round (2026-12-31)
 **Status 2027-01-01:** 1, 2 and 4 are registered in PREREG_AIM.md (2 without a fresh sample, which the proof of Theorem 15 does not need); 3 is Theorem 17 and Corollary 18 in THEORY.md; 5 is open.
-Grids W and X are finished and in the paper (results in PREREG_CERTIFY.md and PREREG_AIM.md). New: a guarantee that still holds if several undetected attackers share suspicion with an honest AS. New grids need their own registration and seeds from 481 on.
+Grids W and X are finished and in the paper (results in PREREG_CERTIFY.md and PREREG_AIM.md). A guarantee for several undetected attackers under shared suspicion is Theorem 19 (grid J), evidence per destination is Theorem 21 (grid ZD), and 5 was done with SCIONLab data (PREREG_SCIONLAB.md: the shortest path on offer never changed). Open: private collection of the reports, real traffic, path choices of real users. New grids need their own registration and seeds from 631 on.
 
 1. **Aim by destination, not by path.** Silent members keep the shortest path but choose some destinations behind an AS that needs more witnesses. Topology only (28 attackers, 75 adopters, 3 samples): attackers that more than 8 adopters cross on a shortest path: 4.7 with 10 random destinations, 25.0 with
    5 destinations among the attacker's customers; more than 22 adopters: 0 against 23.3. This is the way out of Proposition 16. The calculation knew who the attackers are; a real test must aim at suspects or at all transit ASes, count the extra packets, and let the attacker look at destinations.

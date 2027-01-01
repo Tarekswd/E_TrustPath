@@ -211,3 +211,28 @@ Suppose a rule convicts an honest AS with probability at most alpha whenever at 
 
 *Proof.* Compare the world in which x drops these packets with one in which x is honest, forwards them, and the same L reporters claim the same failures; receipts that would refute them are absent in both. The evidence has the same distribution, and in the second world the probability is at most alpha. QED
 This needs that lies cannot be refuted. Hence there are two ways out: more reporters per attacker, or evidence that refutes lies.
+
+## Theorem 17 (what an AS that is not convicted can have done)
+Rule of Theorem 15 with bets Q, stakes W and N judged ASes. Suppose x is not convicted when the evidence is judged. Then there is an AS y (or none) such that the following holds for the evidence that is left without the failures that y or a convicted AS could
+explain and without the L richest reporters. Let n be its packets, b its failures, R its reporters. For all q in Q and w in W
+
+  b log(q/q0) - (n - b) log((1-q0)/(1-q)) < K,   K = log(N |W| / alpha) + R log(|Q| / w).                                   (1)
+
+So b/n < (c + K/n) / (log(q/q0) + c) with c = log((1-q0)/(1-q)). For fixed R the bound falls to c / (log(q/q0) + c) as n grows; with q0 = 0.05 and the smallest bet q = 0.15 that is 9.2 %. It tends to q0 as q tends to q0.
+
+*Proof.* Not convicted means W < N/alpha for some choice of y. W is at least R(w)/|W|, each factor of R(w) is at least w * wealth >= (w/|Q|) * wealth(q), and the product over the reporters of wealth(q) is (q/q0)^b ((1-q)/(1-q0))^(n-b). Take logarithms. QED
+
+**No rule with the guarantee gets below q0.** An attacker that drops so that every stretch through it loses at most the share q0 satisfies (a) of Theorem 15. To the rule it is an honest AS, and it is convicted with probability at most alpha.
+
+## Corollary 18 (damage to everybody else, before the first conviction)
+Setting of Theorem 7: S is a uniformly random secret set of k among n_s sources with the same path rule. Each source sends at most m packets up to time T. Let D be the packets of all n_s sources that x dropped up to T, and D_S those of S. For every u > 0
+  P(no conviction was enforced before T, and D > (n_s/k) D_S + n_s m u) <= exp(-2 k u^2).
+If no other AS can explain the failures at x and L = 0, then D_S <= b, and (1) bounds D on that event.
+
+*Proof.* Consider the run in which convictions are never enforced. There D and the drops d_i of source i do not depend on S (Theorem 7), d_i/m is in [0, 1], and Hoeffding's inequality for samples without replacement gives the bound. On the event that no conviction was enforced before T, both runs are identical up to T. QED
+Conditioning on "not convicted" alone would be wrong, because the convictions depend on S; the event is therefore part of the probability. After j enforced convictions, count the possible records as in Theorem 9: the right-hand side grows by the factor (N J)^j, J the number of judgements,
+which is useless for small k. The corollary does not cover aimed packets (below): members that aim do not send the same traffic as others.
+
+## Aiming by destination (grid X; no theorem, one remark)
+Theorem 15 holds "whatever paths the reporters choose", and destinations are part of that choice: the proof uses only that a choice is made before the packet is sent. So members may look at the evidence so far, suspect an AS on weak grounds and send further packets to its customers, and the same evidence may be used
+to suspect and to convict. No fresh sample is needed. What aiming gives up is Theorem 7: the traffic of a member differs from that of others, so an attacker that looks at destinations can learn something. Grid X measures both sides.

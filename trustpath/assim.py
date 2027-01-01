@@ -153,6 +153,11 @@ class ASConfig:
     certify: float = 0.0  # > 0: the only conviction rule is certify.Ledger, with this bound on false convictions per run
     certify_liars: int = 0  # ... which holds with up to this many lying reporters
     certify_loss: float = 0.05  # ... if an honest stretch between receipts loses at most this share
+    aim: int = 0  # extra packets per epoch of each silent adopter, sent to customers of transit ASes that need witnesses
+    aim_at: str = "all"  # "all": every transit AS that is not convicted; "suspects": half of them at ASes with a failure share >= certify_loss; "anywhere": random destinations (control)
+    aim_turn: int = 1  # epochs for which a silent adopter keeps its aimed destinations
+    roam: float = 0.0  # with dests: share of everybody's flows that go to a random destination instead of a usual one
+    eyes: int = 0  # > 0: colluding attackers spare a source once they have seen it send to more than this many destinations
     vouched: float = 0.0  # share of the destinations of each liar that publish which packets arrived; the others are in league with it
     snapshot: str = ""  # an earlier CAIDA file date, e.g. "20210101"; "" = DATA
 
@@ -386,6 +391,10 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         raise ValueError("avoid and victim_dests in [0, 1], skew >= 0")
     if cfg.certify and (cfg.convict_tau <= 0 or cfg.policy == "agreement" or cfg.evidence != "sources" or cfg.convict_term or cfg.explain):
         raise ValueError("certify judges the evidence of sources: it needs convict_tau > 0 and excludes the agreement policy, convict_term and explain")
+    if not 0.0 <= cfg.roam <= 1.0 or (cfg.roam and not cfg.dests):
+        raise ValueError("roam in [0, 1] needs dests")
+    if cfg.aim < 0 or cfg.eyes < 0 or cfg.aim_turn < 1 or cfg.aim_at not in ("all", "suspects", "anywhere") or (cfg.aim and (not cfg.silent or cfg.replicas > 1)):
+        raise ValueError("aim >= 0, eyes >= 0, aim_turn >= 1, aim_at all, suspects or anywhere; aim needs silent adopters and one replica")
     if not 0.0 <= cfg.vouched <= 1.0:
         raise ValueError("vouched in [0, 1]")
     if cfg.avoid and (cfg.convict_term or cfg.enforce < 1.0 or cfg.attacker == "sleuth"):
@@ -615,6 +624,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             return False
         if a in convicted and cfg.avoid and cfg.retaliate:
             return True  # nothing left to hide
+        if cfg.eyes and len(met.get(src, ())) > cfg.eyes:
+            return False
         if cfg.victim_dests and to[0] not in hit_dests:
             return False
         if (cfg.pulse and (epoch - cfg.watch) % cfg.pulse) or (cfg.victims and src not in victims):
@@ -797,7 +808,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
     allbad = [0, 0]  # adopters' flows with no attacker-free candidate: sent, delivered
     decoy_rng = random.Random(cfg.seed * 7919 + 4)  # used only with decoys > 0: other runs are unchanged
     probe_rng = random.Random(cfg.seed * 7919 + 5)  # used only with probes > 0
-    probes_sent = 0
+    probes_sent = aims_sent = 0
+    met: dict[int, set[int]] = {}  # eyes: source -> destinations that attackers saw it send to
     probe_table = TrustTable("e2e")  # used only with probe_judge
     cusum: dict[int, float] = {}  # H-I1: transit AS -> evidence of a change; old successes cannot push it below 0
     replica_of: dict[int, list[int]] = {}
@@ -827,6 +839,27 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         return replica_of[dst]
 
     now, to = [0], [0]  # current epoch and destination
+    aim_rng = random.Random(cfg.seed * 7919 + 24)  # used only with aim > 0 or roam > 0
+    aimed: list[tuple[int, int]] = []  # (silent adopter, destination), sent once per epoch
+
+    def take_aim() -> list[tuple[int, int]]:
+        everyone = [a for a in transit if a not in convicted]
+        named = [a for a in everyone if (b := probe_table.beta.get(a, 1.0) - 1.0) > 0
+                 and b / (b + probe_table.alpha.get(a, 1.0) - 1.0) >= cfg.certify_loss] if cfg.aim_at == "suspects" else []
+        out = []
+        for s in sorted(silent):
+            for _ in range(cfg.aim):
+                if cfg.aim_at == "anywhere":
+                    out.append((s, aim_rng.choice([a for a in nodes if a != s])))
+                    continue
+                for _ in range(20):  # not every AS has a customer that s reaches through it on the shortest path
+                    x = aim_rng.choice(named if named and aim_rng.random() < 0.5 else everyone)
+                    d = aim_rng.choice(sorted(g.customers[x]))
+                    if d != s and (c := pf.paths(s, d)) and x in c[0][1:-1]:
+                        out.append((s, d))
+                        break
+        return out
+
     for epoch in range(cfg.epochs):
         now[0] = epoch
         if agree is not None:
@@ -838,9 +871,15 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
             probe_table.decay(cfg.probe_decay)
         spent.clear()
         measuring = epoch >= cfg.warmup
-        for _ in range(cfg.flows_per_epoch):
-            src = flow_rng.choices(ranked_sources, weights_by_rank)[0] if cfg.skew else flow_rng.choice(sources)
-            dst = flow_rng.choice(favourites[src] if cfg.dests else nodes)
+        if cfg.aim and epoch % cfg.aim_turn == 0:
+            aimed = take_aim()
+        for f in range(cfg.flows_per_epoch + len(aimed)):
+            if f < cfg.flows_per_epoch:
+                src = flow_rng.choices(ranked_sources, weights_by_rank)[0] if cfg.skew else flow_rng.choice(sources)
+                dst = flow_rng.choice(favourites[src] if cfg.dests and not (cfg.roam and aim_rng.random() < cfg.roam) else nodes)
+            else:  # treated like any other flow of a silent adopter, by itself and by everybody else
+                src, dst = aimed[f - cfg.flows_per_epoch]
+                aims_sent += measuring
             if dst == src:
                 continue
             if cfg.replicas > 1:
@@ -872,6 +911,8 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
                     chosen = [random.Random(f"{cfg.seed}-prefers-{src}-{dst}").choice(cands)]
             sampled[0] = cfg.receipt_mode != "sample" or real_rng.random() < cfg.receipt_share
             crosses = any(a in malicious for a in chosen[0][1:-1])
+            if cfg.eyes and crosses:
+                met.setdefault(src, set()).add(dst)
             if cfg.attacker in ("infer", "learned", "mlp", "mlp_mix") and crosses:
                 w = watched.setdefault(src, [0, 0, 0, 0, 0, 0, 0])
                 w[4] += w[6]
@@ -1116,6 +1157,7 @@ def run(cfg: ASConfig, data: str | Path = DATA, view_log: list | None = None, we
         "convicted_false": len(ever[False]),
         "first_conviction_epoch": first_conviction,
         "probes_per_flow": probes_sent / sent if sent else float("nan"),
+        "aimed_per_flow": aims_sent / sent if sent else float("nan"),
         "framed_convicted": len(convicted & framed),
         "lies_reported": lies[0],
         "lies_exposed": lies[1],

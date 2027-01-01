@@ -444,6 +444,33 @@ def grid(name, seeds):
                     yield ASConfig(**{**q, **cert, "certify": 1e-300, "certify_liars": n})
                 for n in (3, 8):
                     yield ASConfig(**{**q, **cert, "certify": 1e-300, "certify_liars": n, "n_sources": 600, "flows_per_epoch": 3600})
+        elif name == "X":
+            # exactly as pre-registered in docs/PREREG_AIM.md, on new seeds 451-480
+            cert, lies, roam = dict(SYSTEMS["silent"], certify=0.05), dict(liar_frac=0.3), dict(roam=0.3)
+            named = {n: dict(aim=n, aim_at="suspects") for n in (1, 3)}
+            for m in (0.05, 0.1):
+                q = dict(COMMON_R, seed=s + 450, mal_frac=m, **INFER3)
+                for rule in (SYSTEMS["silent"], cert):
+                    for aim in ({}, dict(aim=3, aim_at="anywhere"), dict(aim=3), *named.values()):
+                        yield ASConfig(**{**q, **rule, **aim})
+                    for c in (*(dict(drop=d) for d in (0.1, 0.2, 0.3, 0.5)), dict(victims=15), dict(victim_dests=0.25)):
+                        for aim in ({}, named[3]):
+                            yield ASConfig(**{**q, **rule, **c, **aim})
+                    for c in (lies, dict(lies, vouched=1.0)):
+                        yield ASConfig(**{**q, **rule, **c, **named[3]})
+                for d in (0.1, 0.2, 0.3, 0.5, 0.8):
+                    yield ASConfig(**{**q, **SYSTEMS["none"], "drop": d})
+                for aim in ({}, *named.values()):
+                    for e in (0, 10, 20, 30):
+                        yield ASConfig(**{**q, **cert, **roam, **aim, "eyes": e})
+                for aim in ({}, named[3]):
+                    yield ASConfig(**{**q, **cert, **aim, "eyes": 10})
+                    yield ASConfig(**{**q, **cert, **aim, "receipt_frac": 0.0})
+                    for n in (3, 8):
+                        yield ASConfig(**{**q, **cert, **aim, "certify_liars": n})
+                few = dict(named[3], liar_frac=0.04)  # 3 of the 75 members
+                yield ASConfig(**{**q, **SYSTEMS["silent"], **few})
+                yield ASConfig(**{**q, **cert, **few, "certify_liars": 3})
         elif name in ("P1", "P2", "P3", "P4", "P5"):
             # exactly as pre-registered in docs/PREREG_ADAPTIVE.md, on new seeds 331-360
             for m in (0.05, 0.1):

@@ -1,4 +1,5 @@
-# Ideas for the next round (2026-12-31, not registered yet)
+# Ideas for the next round (2026-12-31)
+**Status 2027-01-01:** 1, 2 and 4 are registered in PREREG_AIM.md (2 without a fresh sample, which the proof of Theorem 15 does not need); 3 is Theorem 17 and Corollary 18 in THEORY.md; 5 is open.
 Grid W (PREREG_CERTIFY.md) is paused at 574 of 3,000 runs; its results have not been looked at. Resume: `WORKERS=3 python experiments/run_as.py W 30`. New grids need their own registration and seeds from 451 on.
 
 1. **Aim by destination, not by path.** Silent members keep the shortest path but choose some destinations behind an AS that needs more witnesses. Topology only (28 attackers, 75 adopters, 3 samples): attackers that more than 8 adopters cross on a shortest path: 4.7 with 10 random destinations, 25.0 with

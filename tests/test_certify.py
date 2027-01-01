@@ -1,8 +1,9 @@
+import math
 import random
 
 import pytest
 
-from trustpath.certify import Ledger
+from trustpath.certify import BETS, STAKES, Ledger
 
 
 def test_honest_as_is_almost_never_convicted_however_often_one_looks():
@@ -55,3 +56,19 @@ def test_up_to_that_many_liars_achieve_nothing():
 def test_ledger_rejects_bad_bounds():
     with pytest.raises(ValueError):
         Ledger(0.2, 0.05, 0, 10)
+
+
+def test_an_as_that_is_not_convicted_stays_below_the_ceiling():
+    # docs/THEORY.md, Theorem 17, inequality (1), for reporters whose failures nobody else can explain
+    rng = random.Random(2)
+    for _ in range(300):
+        book, reporters, share = Ledger(0.05, 0.05, 0, 280), rng.randint(1, 12), rng.random() * 0.5
+        n, b = rng.randint(1, 400), 0
+        for i in range(n):
+            lost = rng.random() < share
+            b += lost
+            book.record(i % reporters, [] if lost else [1], [1] if lost else [])
+        if not book.guilty(1, set()):
+            for win, lose in zip(book.win, book.lose):
+                for w in STAKES:
+                    assert b * win + (n - b) * lose < math.log(280 * len(STAKES) / 0.05) + min(n, reporters) * math.log(len(BETS) / w)

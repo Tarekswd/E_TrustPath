@@ -1,3 +1,4 @@
+import dataclasses
 import itertools
 import math
 from pathlib import Path
@@ -589,3 +590,17 @@ def test_certified_rule_convicts_attackers_and_confirming_destinations_expose_li
     assert fooled["framed_convicted"] == 1 and checked["framed_convicted"] == 0
     with pytest.raises(ValueError):
         run(ASConfig(**REAL, certify=0.05, convict_term=3), TINY)
+
+
+def test_aimed_packets_add_witnesses_and_change_nothing_when_off():
+    # docs/PREREG_AIM.md
+    base = ASConfig(**{**REAL, "attacker": "always"}, silent=1.0, certify=1e-300)
+    plain, aimed, off = (run(dataclasses.replace(base, **c), TINY) for c in ({}, dict(aim=3), dict(aim_at="suspects", aim_turn=5)))
+    assert plain["aimed_per_flow"] == 0 < aimed["aimed_per_flow"] and aimed["beyond_liars"] >= plain["beyond_liars"]
+    same = [k for k in plain if k not in ("aim_at", "aim_turn") and plain[k] == plain[k]]
+    assert all(plain[k] == off[k] for k in same)
+    spared = run(dataclasses.replace(base, eyes=1), TINY)
+    assert spared["dropped_malicious"] < plain["dropped_malicious"]
+    for wrong in (dict(aim=1, silent=0.0), dict(aim_at="all ASes"), dict(roam=0.5)):
+        with pytest.raises(ValueError):
+            run(dataclasses.replace(base, **wrong), TINY)

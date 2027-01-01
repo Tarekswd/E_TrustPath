@@ -100,6 +100,11 @@ S.~Goldberg, D.~Xiao, E.~Tromer, B.~Barak, and J.~Rexford, ``Path-quality
   monitoring in the presence of adversaries,'' in \emph{Proc. ACM SIGMETRICS},
   2008, pp. 193--204.
 
+\bibitem{flbounds}
+B.~Barak, S.~Goldberg, and D.~Xiao, ``Protocols and lower bounds for failure
+  localization in the {Internet},'' in \emph{Proc. EUROCRYPT}, ser. LNCS, vol.
+  4965, 2008, pp. 341--360.
+
 \bibitem{opt}
 T.~H.-J. Kim, C.~Basescu, L.~Jia, S.~B. Lee, Y.-C. Hu, and A.~Perrig,
   ``Lightweight source authentication and path validation,'' in \emph{Proc. ACM
@@ -465,6 +470,11 @@ W.~Hoeffding, ``Probability inequalities for sums of bounded random
   variables,'' \emph{Journal of the American Statistical Association}, vol.~58,
   no. 301, pp. 13--30, 1963.
 
+\bibitem{nodeident}
+L.~Ma, T.~He, A.~Swami, D.~Towsley, K.~K. Leung, and J.~Lowe, ``Node failure
+  localization via network tomography,'' in \emph{Proc. ACM IMC}, 2014, pp.
+  195--208.
+
 \bibitem{warner}
 S.~L. Warner, ``Randomized response: A survey technique for eliminating evasive
   answer bias,'' \emph{Journal of the American Statistical Association},
@@ -485,6 +495,11 @@ D.~Yin, Y.~Chen, K.~Ramchandran, and P.~Bartlett, ``{Byzantine}-robust
 L.-C. Schulz and D.~Hausheer, ``{ID-INT}: Secure inter-domain in-band
   telemetry,'' in \emph{International Conference on Network and Service
   Management (CNSM)}, 2024, pp. 1--9.
+
+\bibitem{scionpaths}
+L.~Herschbach, D.~Rossi, and S.~Keshvadi, ``Path dynamics in a deployed
+  path-aware network: A measurement study of {SCIONLab},'' arXiv:2509.04695,
+  2025.
 
 \bibitem{algorand}
 Y.~Gilad, R.~Hemo, S.~Micali, G.~Vlachos, and N.~Zeldovich, ``Algorand: Scaling

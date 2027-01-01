@@ -1,0 +1,8 @@
+date_utc: 2027-01-01T07:46:11Z
+grid: X
+runs: 3900 (30 seeds), wall time of last session 3998 s
+git: d2f0b51 (code frozen at this commit before the run; recorded by hand, the run wrote the HEAD of the working tree)
+topology: CAIDA AS relationships serial-2 20261101.as-rel2.txt.bz2
+python: 3.14.8 (Windows-11-10.0.26300-SP0)
+networkx: 3.7, numpy: 2.5.5
+all metrics are simulated

@@ -18,6 +18,9 @@ python3 experiments/run_as.py P1 30       # one grid (all grids: see the head of
 python3 experiments/stats_adaptive.py     # tables and tests for the grids P1 to P5
 python3 experiments/stats_gaps.py         # grid Q: consequences, destinations, uneven traffic
 python3 experiments/stats_silence.py      # grid U: what silence adds to not being marked
+python3 experiments/stats_certify.py      # grid W: conviction with a proven error bound
+python3 experiments/stats_aim.py          # grid X: members that aim at suspected ASes
+python3 experiments/why_false.py X        # why the bound failed in some runs (also W)
 ```
 Hypotheses were registered before the runs (docs/PREREG_*.md), including those that failed. Proofs: [docs/THEORY.md](docs/THEORY.md).
 Related work checked: [docs/NOVELTY_GATE.md](docs/NOVELTY_GATE.md). [paper/](paper/) holds an earlier, unpublished manuscript on partial deployment.

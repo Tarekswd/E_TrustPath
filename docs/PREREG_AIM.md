@@ -28,3 +28,28 @@ Hypotheses, each at m = 5 % and 10 %; "aim" means n = 3, suspects; "gain" means 
 
 **Related work, checked before writing.** Choosing probes after earlier results is known: active probing (Rish et al. 2005), progressive tomography (Arrigoni et al. 2021), and for malicious nodes MixTom (Wu and Song, arXiv 2612.47776, 30 Dec 2026), where a manager sends more probes through suspicious links of a mixnet and leaves attackers that infer probing
 from traffic patterns out of scope. Testing by betting with samples chosen on the way is known, too (audits: arXiv 2605.07002). What we test here is aiming by members that hide among ordinary sources, its price when attackers look at destinations, and whether it overcomes Proposition 16.
+
+## Results (added 2027-01-01 after all 3,900 runs; results/stats_aim.md)
+| hypothesis | m = 5 % | m = 10 % | verdict |
+|---|---|---|---|
+| H-X1 more attackers than random extra packets, certify | +4.27 | +7.60 | supported |
+| H-X2 the same, `now` | +4.47 | +8.37 | supported |
+| H-X3 others' delivery, certify | +0.013 | +0.016 | supported |
+| H-X4 L = 3 | +6.17 | +7.30 | supported |
+| H-X5 L = 8 | +3.17 | +2.40 | supported |
+| H-X6 aiming at all ASes against random destinations (two-sided) | +0.30 (p 0.18) | +0.67 (p 0.07) | no difference shown |
+| H-X7 damage of the best drop rate | -0.105 | -0.070 | supported |
+| H-X8 damage of the best eyes, with roam | -0.097 | -0.070 | supported |
+| H-X9 eyes 20 lower the attackers' own damage | -0.055 | -0.053 | supported |
+| H-X10 eyes 10 without roam (two-sided) | +1.57 | **-2.73** | **aiming backfires at 10 %** |
+| H-X11 15 victims (two-sided) | +0.57 (p 0.07) | +0.40 (p 0.07) | **no gain shown** |
+| H-X12 no receipts | +4.40 | +6.20 | supported |
+| H-X13 3 liars: fewer false convictions than `now` | -0.33 | -0.37 | supported |
+
+- Only aiming at suspects pays. The same number of packets to customers of any transit AS does no better than random destinations.
+- **Aiming can backfire.** If ordinary sources use ten destinations only and attackers spare whoever contacts more than ten, aiming lowers the convictions from 10.1 to 7.4 at m = 10 % and the attackers drop 0.36 instead of 0.30 of the others' crossing flows. With roam and eyes 10, convictions fall from 6.6 to 2.9 (no test).
+- Aimed packets count as packets of the silent adopters and often cross attackers, so their measured delivery falls (certify: 0.955 to 0.921 and 0.930 to 0.888). Three packets per epoch come on top of six ordinary ones.
+- It does not help at low drop rates: nobody is convicted at 0.1, and 1.7 and 2.9 at 0.2.
+- False convictions by certify with no more liars than it tolerates: none at m = 5 %. At m = 10 % with receipts at most 1 of 30 runs per condition (always seed 470); without receipts 1 of 30, and 3 of 30 with aiming, **above the bound of 5 %**. In all 19 such runs at least two attackers
+  that were not convicted yet shared suspicion with the honest AS (results/why_false_X.txt, post hoc); Theorem 15 allows one.
+- 30 % liars: certify with L = 0 convicts 4.3 and 4.0 honest ASes; if all destinations confirm, 0.5 and 0.5.

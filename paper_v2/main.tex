@@ -23,13 +23,12 @@
 \maketitle
 
 \begin{abstract}
-Systems that locate packet-dropping autonomous systems (ASes) mark the packets they protect, or reveal their users in other ways. While only some sources
-use them, an attacker can spare those sources and drop the packets of everybody else. We show that such defenses then see nothing. In
+Systems that locate packet-dropping autonomous systems (ASes) mark the packets they protect, or reveal their users in other ways. An attacker can then spare those users and drop everybody else's packets, and we show that such defenses see nothing. In
 pre-registered simulations on a CAIDA-derived topology, models of stealth probing and of source-requested fault localization convict up to 22 attackers per run if attackers drop
-from everybody and none if attackers avoid the observers; the other sources lose as much as without a defense. Marked packets, requested receipts, and path choices give observers away. We propose \emph{silent adopters}: a secret, random share of the adopters sends unmarked packets on the paths it would have used anyway, and only
+from everybody and none if attackers avoid the observers. We propose \emph{silent adopters}: a secret, random share of the adopters sends unmarked packets on the paths it would have used anyway, and only
 records what arrives. We prove that, until their evidence is used, no attacker can expect to harm them less than the rest. They convict 12.5 of about 28 attackers where the marked
-systems convict none, raise the others' delivery from 0.851 to 0.912, send no extra packets, and still work without receipts from the network, at 1\,\% adoption, and
-under congestion. Against this attacker, unmarked observers that also avoid bad paths do almost as well; against a trained one, they convict 0.1 attackers, but 10.4 if half are silent. Limits remain: visible systems protect their users better, liars can get honest ASes convicted, attacks on few victims stay hidden, and merely avoiding convicted ASes loses most of the gain.
+systems convict none, raise the others' delivery from 0.851 to 0.912, send no extra packets, and work without receipts from the network, at 1\,\% adoption, and
+under congestion. A second rule bounds the probability that any honest AS is convicted, even if a few members lie, but finds fewer attackers. If members aim a few extra packets at customers of suspected ASes, it convicts 18.1 instead of 10.1; this can backfire if attackers watch destinations. Limits remain: visible systems protect their users better, many liars defeat both rules, attacks on few victims stay hidden, the bound fails if several attackers share suspicion with an honest AS, and merely avoiding convicted ASes loses most of the gain.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -64,6 +63,7 @@ measure each. The first is fatal, the second exposes many observers, and the thi
 \item \emph{Silent adopters} (Sections~\ref{sec:theory}--\ref{sec:robust}). We prove that no strategy can single them out, also for delay and modification and if some of them are exposed, and we
 measure what silence adds to not being marked: little against a simple attacker, nearly everything against a trained one (Table~\ref{tab:silence}). We
 test them with bursty congestion, uneven traffic, failing links, expiring and ignored convictions, three topology years, the full AS graph, low adoption, trained attackers, and attackers that adapt their drop rate, timing, and victims (Section~\ref{sec:adapt}). Lying members are the main weakness (Section~\ref{sec:liars}).
+\item \emph{Conviction with a guarantee, and observers that aim} (Sections~\ref{sec:guarantee} and~\ref{sec:aim}). We give a rule that bounds the probability of convicting any honest AS although attackers choose whom they spare, suspicion is shared, and some members lie, and we show what no such rule can do. Silent members can win back part of its price by choosing destinations, and we measure when this betrays them.
 \item \emph{What it costs and who pays} (Section~\ref{sec:costs}). Silent adopters send no extra packets, but their own delivery is lower than that of users of a visible system, whom attackers
 spare. Visible detection protects its users; silent detection removes attackers.
 \end{itemize}
@@ -88,6 +88,8 @@ monitors~\cite{bgpevade}, and platforms can answer auditors differently from use
 \textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. Measurement has the same problem: networks treat probes differently from data~\cite{debuglet}, and a network that must report on sampled packets would favor them, unless it learns only after forwarding which packets are in the sample~\cite{retrosampling}. This hides which \emph{packets} count, but not which \emph{sources} ask, and our attacker chooses among sources. Closest to our idea, NANO~\cite{nano} detects discrimination by Internet providers from ordinary traffic that participating clients record passively, because probes can be recognized. Passive observation is therefore not new. NANO compares providers and does not treat a provider that finds out who participates; we study how participants are found out, notably by their choice of paths, and what a random and secret choice of them guarantees. In energy-harvesting networks, nodes pretend to be
 harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, reputation has long rested on test messages~\cite{mixrep}. Dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from probes across paths that can take the place of cover traffic~\cite{mixtom}. Diaz et al.~\cite{mixrel} let a verifiable lottery turn a random part of the clients' packets into measurements that no node can recognize before they are opened, and compare them to secret shoppers. This is the strongest form of hidden probes that we know. It relies on what a mix network provides, namely that nodes cannot tell whose packet they forward and that routes are drawn at random. On ordinary interdomain paths, the source is readable and chooses its path, and both can give it away. Economics has studied how acting on information reveals it~\cite{acting}, and how hidden protection works: visible locks may shift crime to the unprotected, whereas a hidden car-tracking device deters thieves from all cars~\cite{lojack}. If thieves can tell which cars may carry it, part of the theft moves to the others~\cite{lojackmx}. Our result is the counterpart for packet dropping, where the hidden device must also not betray itself by its choice of path. We did not find the case studied here,
 where path choice itself reveals the observers and some of them therefore give up avoidance.
+
+\textbf{Guarantees and adaptive probing.} Our second rule combines known tools: tests by betting~\cite{evalues}, mixtures over the unknown share of affected streams~\cite{multisensor}, and leaving out the largest statistics, which tolerates corrupted sensors~\cite{byzcusum} and appears in partial conjunction tests~\cite{partialconj}. Concilium~\cite{concilium} already bounds the error of accusations in overlay networks; its observers need not hide. The damage that a covert adversary can do before its detection is known for a single stream~\cite{covertqcd}. Choosing the next probe by earlier results is also established, for diagnosis~\cite{rish}, tomography~\cite{progressive}, and mixes that drop packets~\cite{mixtom}, and tests by betting stay valid if samples are chosen on the way~\cite{adaptiveaudit}. MixTom leaves attackers that infer probing from traffic patterns out of scope; we study observers that must not be recognized while they aim. Elsewhere, predictable inspections were evaded more than random ones, and frequent ones taught the inspected to evade them~\cite{slipperyfish}, audits hide what they ask~\cite{obliviousaudit}, and the choice of whom to audit can reveal who reported~\cite{whistle}.
 
 \textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} and Wendlandt et al.~\cite{acr} switch paths until one works, overlays~\cite{ron} route around failures, and
 learning routes from feedback is an online shortest-path problem~\cite{talebi,zhumodiano}. Others score nodes~\cite{marti,taps} or analyze how end hosts select paths in SCION-like
@@ -207,8 +209,8 @@ If the attacker controls $c$ of the $n$ sources from which $S$ is drawn, it obta
 Corollary~\ref{cor:exposed} then applies with the infiltrators as $E$. What must be limited is $c/n$. Addresses and accounts cost nothing, so $S$ must be drawn among certified ASes, with one place each, and the draw must be verifiable (Section~\ref{sec:discussion}). If members could merely claim to have been drawn, all $c$ would claim it: with $c/n = 10\,\%$ and a quarter of the sources drawn, infiltrators would be 31\,\% of the members instead of 10\,\%. Infiltrators can also lie; Section~\ref{sec:liars} tests this.
 
 \textbf{Convictions leak little.} The attackers see who is convicted and when, and this depends on $S$. Suppose that at most $M$ ASes can be convicted, each once, at one of $R$ instants or never. Then there are at most
-$L = (R+1)^M$ conviction records. Fix all other randomness: whatever the attackers do is a function of the record, so everything they see carries at most $\log_2 L$ bits about $S$, and the probability that they name all $k$
-members is at most $L/\binom{n}{k}$. To learn more, they must lose more ASes. The bound is empty for attackers with very many disposable ASes.
+$J = (R+1)^M$ conviction records. Fix all other randomness: whatever the attackers do is a function of the record, so everything they see carries at most $\log_2 J$ bits about $S$, and the probability that they name all $k$
+members is at most $J/\binom{n}{k}$. To learn more, they must lose more ASes. The bound is empty for attackers with very many disposable ASes.
 
 \subsection{Mixing Evidence Hides the Attack}
 
@@ -229,6 +231,35 @@ a victim's packet with probability $q$, the expected pooled failure share at $x$
 \end{proposition}
 The first part is the hypergeometric distribution; the second holds since a victim is silent as often as any other source. With $q = 0.8$ and $\tau = 0.2$, pooling misses attacks on fewer than a quarter of the sources.
 
+\subsection{Conviction With a Guarantee}\label{sec:guarantee}
+
+The rule of Section~\ref{sec:model} is tuned and promises nothing. The following \emph{certified rule} does. Each member $r$ starts with wealth 1 against each of $N$ judged ASes $x$. A packet of $r$ that $x$ forwarded multiplies it by $(1-q)/(1-q_0)$, and a lost one that has $x$ among its suspects by $q/q_0$, for some $q > q_0$; the wealth $w_r$ is the average over $q \in \{0.15, 0.4, 0.8\}$.
+Let $W$ be the average of $\prod_r (1 - \lambda + \lambda w_r)$ over $\lambda \in \{0.5, 0.1, 0.02\}$. The share $1-\lambda$ is never bet, so a member that the attackers spare lowers $W$ by a factor of at least $1-\lambda$ and cannot dilute it further.
+To judge $x$, leave out the failures that a convicted AS or one further AS $y$ could explain, and the $L$ richest members. Convict $x$ if $W \ge N/\alpha$ for every choice of $y$.
+
+\begin{theorem}[Certified rule]\label{thm:certify}
+Assume that (a) given the past, a packet that enters a stretch of suspects without attackers is lost there with probability at most $q_0$, (b) at most $L$ members lie, and (c) at most one attacker that is not yet convicted is ever suspected together with the same honest AS. Then the probability that any honest AS is ever convicted is at most $\alpha$,
+whatever paths and destinations the members choose, whomever the attackers spare, and however often the evidence is judged.
+\end{theorem}
+\begin{IEEEproof}
+Let $x$ be honest, and let $M$ be $W$ computed from the packets of honest members only, without failures that have an attacker among the suspects. By (a), the expected factor of each packet given the past is at most 1; sparing and choices belong to the past, and leaving out failures only lowers factors. Mixtures, products over members, and averages keep this, so $M$ is a nonnegative
+supermartingale that starts at 1, and by Ville's inequality it ever reaches $N/\alpha$ with probability at most $\alpha/N$. If $x$ is convicted, take the attacker of (c) as $y$: no failure that remains has an attacker among its suspects. Leaving out the $L$ richest members leaves at most the product over the honest ones, or all remaining factors are at most 1 and $W \le 1$. Hence $M \ge N/\alpha$. A union bound over the $N$ ASes ends the proof.
+\end{IEEEproof}
+
+\begin{proposition}[Limit for every rule]\label{prop:liars}
+Let a rule convict an honest AS with probability at most $\alpha$ whenever at most $L$ members lie, and suppose that nothing can refute a lie. If at most $L$ members hold failures with $x$ among the suspects, it convicts $x$ with probability at most $\alpha$, even if $x$ is an attacker.
+\end{proposition}
+The evidence is the same as if $x$ were honest and these members had invented their failures. Only two things help: more witnesses per attacker, or evidence that refutes lies. Section~\ref{sec:aim} tries the first.
+
+\begin{proposition}[What stays unconvicted]\label{prop:ceiling}
+Suppose that the certified rule does not convict $x$. For some choice of $y$, let $n$ packets of $R$ members remain, of which $b$ failed. Then for every $q$ and $\lambda$ of the rule,
+\begin{equation}
+\frac{b}{n} < \frac{c + K/n}{\log(q/q_0) + c},
+\end{equation}
+with $c = \log\frac{1-q_0}{1-q}$ and $K = \log\frac{3N}{\alpha} + R \log\frac{3}{\lambda}$.
+\end{proposition}
+This follows since $W$ is at least a third of each of its three products, and each factor is at least $\lambda/3$ times the wealth for one $q$. For fixed $R$ and growing $n$, the bound falls to 9.2\,\% at $q_0 = 0.05$ and $q = 0.15$. No rule with this guarantee gets below $q_0$: an attacker whose stretches lose at most the share $q_0$ satisfies (a) and counts as honest.
+
 % ---------------------------------------------------------------------------------------------------------------
 \section{Methodology}\label{sec:method}
 
@@ -246,7 +277,7 @@ repository before each grid ran. One amendment was made after a test run on a se
 \item \emph{Ours}: half of the adopters silent and the rest active; disguised probes; or silent adopters together with transit receipts.
 \end{itemize}
 
-The new grids comprise 21,060 runs on seeds 211--420, of which 60 were added after the results as a comparison and are marked as such. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
+The new grids comprise 27,960 runs on seeds 211--480, of which 60 were added after the results as a comparison and are marked as such. They are preceded by earlier grids, with regular ordinary sources and highest-degree attackers, which we summarize in Section~\ref{sec:params}. The experiments on
 deniable path choice and on convictions as a leak (Section~\ref{sec:leaks}) also use this earlier setting. Unit
 tests cover path construction, blame, determinism, attacker behavior, and each new mechanism. Without attackers, simulated delivery matches the analytic value (0.9833 vs.\ 0.9826).
 
@@ -496,11 +527,63 @@ Two stricter rules, tested on new seeds without receipts, stop more lies but are
 the adopters into two random groups and convicts only if both agree. It leaves 1.3 and 1.5, a larger reduction than we had predicted. However, the evidence per AS shrinks: without any liars, true convictions fall from 6.1 to 3.3 and from 11.4 to 6.9 with the first rule, and to 2.9 and 4.7 with the second (significant for the first; not tested for the second). In a comparison added after the results, at 30\,\% liars, the others keep
 only 30--41\,\% of their gain over no defense. Such rules pay only if a wrong conviction is much worse than a missed attacker, or if there are enough members to make up for the lost evidence. Silent adopters therefore need members that are certified and vetted.
 
+\textbf{Destinations that confirm.} A destination that publishes which packets arrived refutes the lies about them. With receipts at the top 5\,\% of ASes, 30\,\% liars cause 0.2 false convictions under our first rule instead of 2.8 and 2.9 if all destinations do so. If half do, 2.1 and 2.3 remain (both reductions significant): liars then use the others. Only near-complete confirmation is a remedy; at 90\,\%, 0.8 and 0.6 remain.
+
+\subsection{The Certified Rule and Observers That Aim}\label{sec:aim}
+
+\begin{table}[t]
+\centering
+\caption{Extra packets of silent adopters: none, three per member and epoch to random destinations, to customers of any transit AS, or to customers of suspected ASes. Attackers and honest ASes convicted per run, and others' delivery (without defense 0.911 and 0.858). Certified: $\alpha = 0.05$, $q_0 = 0.05$, $L = 0$ unless stated.}
+\label{tab:aim}
+% source: results/stats_aim.md
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{$m = 5\,\%$} & \multicolumn{3}{c}{$m = 10\,\%$} \\
+extra packets & true & false & others & true & false & others \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Rule of Section~\ref{sec:model}}} \\
+none & 6.4 & 0.07 & 0.941 & 12.2 & 0.33 & 0.919 \\
+random & 7.1 & 0.17 & 0.944 & 13.6 & 0.17 & 0.920 \\
+any AS & 7.8 & 0.10 & 0.946 & 14.2 & 0.23 & 0.921 \\
+suspects & 11.6 & 0.03 & 0.957 & 22.0 & 0.20 & 0.935 \\
+\midrule
+\multicolumn{7}{@{}l}{\emph{Certified rule}} \\
+none & 5.5 & 0.00 & 0.945 & 10.1 & 0.03 & 0.920 \\
+random & 5.9 & 0.00 & 0.947 & 10.5 & 0.03 & 0.922 \\
+any AS & 6.2 & 0.00 & 0.948 & 11.1 & 0.03 & 0.923 \\
+suspects & 10.2 & 0.00 & 0.958 & 18.1 & 0.03 & 0.935 \\
+none, $L = 3$ & 1.2 & 0.00 & 0.926 & 2.3 & 0.00 & 0.883 \\
+suspects, $L = 3$ & 7.4 & 0.00 & 0.945 & 9.6 & 0.03 & 0.902 \\
+none, $L = 8$ & 0.4 & 0.00 & 0.915 & 0.6 & 0.00 & 0.866 \\
+suspects, $L = 8$ & 3.6 & 0.00 & 0.927 & 3.0 & 0.00 & 0.878 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{What the guarantee costs.} With $\alpha = 0.05$ and $L = 0$, the certified rule convicts 0.9 and 1.9 fewer attackers than our first rule if attackers drop 80\,\%, and 1.3 and 2.3 more if they drop 30\,\% (all significant). It convicts fewer than the slow rule in both cases (by 1.3--3.4, significant). We predicted that it would help at 15 victims and convict fewer honest ASes than the first rule; neither difference is significant, the second because false convictions are rare without liars.
+Its value is thus the guarantee, not a better hit rate. Tolerating liars is expensive: in the same runs, $L = 1$, 3, and 8 leave 5.3, 2.4, and 0.5 of 10.4 convictions at $m = 10\,\%$. Proposition~\ref{prop:liars} explains most of this, because only 8.2 and 2.6 of the 28 attackers are reported by more than three and eight members.
+
+\textbf{Aiming.} A silent member keeps its paths, but it can choose destinations. In each epoch, each silent member now sends three packets, besides six ordinary ones on average, to customers of transit ASes that lie on its shortest path to them. Half of these ASes are drawn from those with a pooled failure share of at least 0.05 so far, the others from all.
+The certified rule stays valid, since destinations are among the choices that Theorem~\ref{thm:certify} allows, so the same evidence may raise and confirm a suspicion. Table~\ref{tab:aim} shows the result: the certified rule convicts 10.2 and 18.1 attackers instead of 5.5 and 10.1, and the others gain 0.013 and 0.016 of delivery (significant; the convictions were tested against random packets, not against none).
+The gain comes from the aim and not from the volume, since as many packets to random destinations or to customers of arbitrary ASes add little: aiming at suspects convicts 4.3 and 7.6 more attackers than random packets do under the certified rule, and 4.5 and 8.4 more under the first rule (all significant). Between random destinations and arbitrary ASes, we found no significant difference. Aiming also helps without receipts (by 4.4 and 6.2, significant), and relative to what is left, it pays most if liars are to be tolerated. At $L = 3$, 1.2 and 2.3 convictions become 7.4 and 9.6 (significant, as for $L = 8$), because 22.6 instead of 8.4 attackers are now reported by more than three members at $m = 10\,\%$.
+If three of the 75 adopters do lie, the certified rule with $L = 3$ convicts 7.1 and 9.5 attackers and at most 0.03 honest ASes, against 0.33 and 0.40 with the first rule (significant).
+
+\textbf{Best replies.} An attacker that knows the certified rule can choose its drop rate. We let it pick the most harmful of 0.1, 0.2, 0.3, 0.5, and 0.8 for each seed. Aiming lowers the share of the others' crossing flows that it drops from 0.31 to 0.21 and from 0.30 to 0.23 (significant). At a rate of 0.1, nobody is convicted with or without aiming, but the damage is only 0.07--0.08.
+At 15 victims, aiming adds 0.6 and 0.4 convictions, which is not significant.
+
+\textbf{Attackers that watch destinations.} Aiming gives up Theorem~\ref{thm:silent}: a member's traffic now differs from that of others. We let the attackers also spare every source that they see contact more than $e$ destinations. If ordinary sources send 30\,\% of their flows to random destinations, this harms the attackers themselves, because they then spare many ordinary sources. At $e = 20$, they drop 0.14 and 0.17 of the others' crossing flows instead of 0.19 and 0.22, and the best of $e \in \{10, 20, 30\}$ or no such limit still
+does less damage with aiming than without (0.22 and 0.23 against 0.31 and 0.30; all significant).
+If ordinary sources never leave their ten destinations, however, $e = 10$ singles out the members that aim. At $m = 5\,\%$, aiming still adds 1.6 convictions, but at 10\,\% it \emph{costs} 2.7 (both significant), and the attackers drop 0.36 instead of 0.30 of the others' crossing flows. With varied ordinary traffic and $e = 10$, convictions also fall at $m = 10\,\%$, from 6.6 to 2.9 (not tested). Members should therefore aim only where they contact no more destinations than many ordinary sources do. One packet per epoch instead of three keeps about half of the gain (8.4 and 13.7 convictions).
+
+\textbf{Does the bound hold?} With receipts and no more liars than $L$, at most one run in 30 had a false conviction under any condition, and none at $m = 5\,\%$. Without receipts at $m = 10\,\%$, it was 3 of 30 runs on one set of seeds, and on another 1 of 30, or 3 of 30 with aiming, more than the 5\,\% that we allow. We repeated all 24 such runs: in each, two or more attackers that were not yet convicted were suspected together with the honest AS, which violates assumption (c).
+Without receipts, a failure puts the whole path under suspicion, so this is common there. The guarantee thus needs receipts or few attackers. In 120 runs with congestion, which can violate (a), no honest AS was convicted. With 30\,\% liars and $L = 0$, more liars than it allows, the certified rule protects nobody: 4.3 and 4.0 honest ASes are convicted with aiming, or 0.5 if all destinations confirm.
+
 \subsection{Costs, and Who Benefits}\label{sec:costs}
 
 \textbf{Overhead.} Silent adopters add no packet and no header field. They send 0.25 short reports per flow in total, and disguised probes 0.25 additional packets, whereas path switching retries 0.07 packets per flow. Receipts at the top 5\,\% of ASes for all packets amount to
 1.6 per flow, twice as many as requested receipts (0.8) and more than requested receipts at all ASes (1.1); halving them by sampling costs about 30\,\% of the convictions. The authors of VPM estimate less than 0.1\,\% of bandwidth for aggregated
-receipts~\cite{vpm}, and per-packet schemes add 2 to 96 bytes of header on a path of five hops~\cite{securefl}. We did not measure processing costs.
+receipts~\cite{vpm}, and per-packet schemes add 2 to 96 bytes of header on a path of five hops~\cite{securefl}. Aiming adds 0.13 packets per ordinary flow. Since these packets seek out suspected ASes, 0.921 and 0.888 of the packets of silent members arrive with aiming and the certified rule, against 0.955 and 0.930 without. We did not measure processing costs.
 
 \textbf{Who benefits.} Visible systems protect their users well \emph{because} attackers spare them. Adopters of requested localization receive 0.982 in Table~\ref{tab:systems}, but only 0.930 with silent adopters and 0.941 with probes. Over all sources, the difference between
 requested localization and silent adopters nearly vanishes for degree-weighted attackers (0.917 against 0.921) and is larger for highest-degree ones (0.872 against 0.890). A selfish source thus prefers a visible system. That system shifts the damage to others and leaves the attackers in place; silent adopters remove them. This
@@ -560,8 +643,8 @@ since otherwise the reporting itself is a mark. We did not implement this.
 \textbf{Who acts?} A conviction is a statistical statement about an AS and not a proof for a court. The mildest consequence needs no authority: publish the statement and let sources route around the AS. In our simulations, this keeps less than half of the gain, because many flows have no other path (Section~\ref{sec:robust}). Stronger consequences are those of the AS's neighbors, who can end contracts that refer to such statements. As Table~\ref{tab:robust} shows, the
 defense degrades gradually if only half of the convictions have consequences. Since up to 0.8 honest ASes are convicted per run without receipts, and more if members lie, an accused AS should have the right to a second test by a freshly drawn group. That group must collect as much evidence as the first: splitting the existing adopters in two costs half of the true convictions or more (Section~\ref{sec:liars}).
 
-\textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices. (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops very little or rarely, which limits but does not end the damage; the slow rule narrows this gap (Section~\ref{sec:adapt}). (iv) If it attacks a few chosen
-victims or destinations only (Section~\ref{sec:adapt}). (v) If many members lie (Section~\ref{sec:liars}).
+\textbf{When does silence fail?} (i) If the traffic of the silent adopters differs from that of others, for example in destinations or volume, and the attacker notices; aiming takes this risk on purpose (Section~\ref{sec:aim}). (ii) If the attacker controls most of the sources from which they are drawn. (iii) If it drops very little or rarely, which limits but does not end the damage; the slow rule narrows this gap (Section~\ref{sec:adapt}). (iv) If it attacks a few chosen
+victims or destinations only (Section~\ref{sec:adapt}). (v) If many members lie (Section~\ref{sec:liars}). The certified rule limits what a few liars can do, at a high price.
 
 \textbf{Limits of the study.} All main results are simulated. Topologies come from CAIDA's inferred relationships, which have known biases~\cite{relbias}; beaconing is simplified; and the irregularity of ordinary sources is assumed, not measured. The compared systems are our models of the published ideas and
 not the original implementations, and their authors did not claim protection for sources that do not use them. Our delay model is simple, with independent delays and honest clocks, and we did not simulate modification separately: with receipts over a hash of the packet, an altered packet is a missing receipt, which our model treats like a drop. Losses on real paths are often correlated~\cite{bestpath}; our congestion model is a coarse version of this. Where queue lengths are known, congestive losses can be predicted and subtracted~\cite{mizrak}, which our rules do not attempt.
@@ -570,8 +653,8 @@ not the original implementations, and their authors did not claim protection for
 \section{Conclusion}\label{sec:conclusion}
 
 A defense that marks its packets, asks for receipts, or visibly avoids an AS tells the attacker whom to leave alone. In our simulations, attackers that use this information escape stealth probing and source-requested localization completely and keep harming everybody else. Silent adopters, a random and secret group that sends ordinary packets on ordinary
-paths and only records, cannot be left alone, because nobody can tell who they are. Against a simple attacker, it is mostly the missing mark that helps; against one that learns to read path choices, observers must be silent. Silent adopters convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered, and somebody must act: if sources only route around convicted ASes, most of the gain is lost. A second, slower rule also finds attackers that drop only a fifth of the packets. On the full AS graph the effect is smaller and needs more time, attackers that cause only moderate delay or choose a few victims go largely unpunished, and members that lie remain a problem: the rules that stop them also spare attackers. The next steps are
-cheaper protection against such members, private collection of the reports, and a test with real traffic in a path-aware network.
+paths and only records, cannot be left alone, because nobody can tell who they are. Against a simple attacker, it is mostly the missing mark that helps; against one that learns to read path choices, observers must be silent. Silent adopters convict many of the attackers without extra packets, also at low adoption and without receipts from the network. They pay with their own delivery, so somebody must want the attackers gone and not only their own packets delivered, and somebody must act: if sources only route around convicted ASes, most of the gain is lost. A second, slower rule also finds attackers that drop only a fifth of the packets. On the full AS graph the effect is smaller and needs more time, attackers that cause only moderate delay or choose a few victims go largely unpunished, and many lying members remain a problem. A few can be tolerated with a proven bound, as long as no two undetected attackers share suspicion with an honest AS. This costs most of the convictions, and members that aim extra packets at suspects win many of them back, unless attackers can tell them by their destinations. The next steps are
+a guarantee for several attackers under shared suspicion, private collection of the reports, and a test with real traffic in a path-aware network.
 
 \section*{Acknowledgment}
 The author used an AI assistant (Anthropic's Claude) to help implement the simulator, run the analysis, and draft

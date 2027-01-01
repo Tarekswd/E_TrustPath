@@ -1,12 +1,13 @@
-"""Grid W: repeats the runs in which certify convicted an honest AS without liars, and counts the attackers, not convicted at that time,
+"""Grid W or X: repeats the runs in which certify convicted an honest AS with no more liars than it tolerates, and counts the attackers, not convicted at that time,
 among the suspects of the failures left. Theorem 15 allows one.
 
-    python experiments/why_false.py
+    python experiments/why_false.py [W|X]
 """
 import csv
 import math
 import random
 import sys
+from dataclasses import asdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -34,22 +35,22 @@ def attackers(c):
     return set(sorted(transit, key=lambda a: (-key[a], a))[:round(c.mal_frac * len(transit))])
 
 
-def main():
+def main(grid="W"):
     assim.Ledger = Ledger
-    bad_runs = {r["seed"] + r["mal_frac"] + r["receipt_frac"] + r["victim_dests"] + r["drop"] + r["victims"] + r["congest"]
-                for r in csv.DictReader(open(ROOT / "results/as-W-30seeds/raw.csv", newline=""))
-                if r["certify"] == "0.05" and r["certify_liars"] == "0" and r["liar_frac"] == "0.0" and int(r["convicted_false"]) > 0}
-    for c in run_as.grid("W", range(1, 31)):
-        if c.certify == 0.05 and not c.certify_liars and not c.liar_frac and "".join(
-                str(v) for v in (c.seed, c.mal_frac, c.receipt_frac, c.victim_dests, c.drop, c.victims, c.congest)) in bad_runs:
+    bad_runs = [r for r in csv.DictReader(open(ROOT / f"results/as-{grid}-30seeds/raw.csv", newline=""))
+                if r["certify"] == "0.05" and float(r["liar_frac"]) < 0.1 and int(r["convicted_false"]) > 0]
+    for c in run_as.grid(grid, range(1, 31)):
+        mine = {k: str(v) for k, v in asdict(c).items()}
+        if any(all(mine[k] == r[k] for k in mine.keys() & r.keys()) for r in bad_runs):
             found.clear()
             assim.run(c)
             bad = attackers(c)
+            more = f", drop {c.drop}, aim {c.aim} {c.aim_at}, eyes {c.eyes}, roam {c.roam}, L {c.certify_liars}, liars {c.liar_frac}" if grid == "X" else ""
             for x, sets in found:
                 if x not in bad:
-                    print(f"seed {c.seed}, m {c.mal_frac}, receipts {c.receipt_frac}, destinations {c.victim_dests}: honest AS convicted on {len(sets)} failures, "
-                          f"{len({y for s in sets for y in s} & bad)} attackers among their suspects")
+                    print(f"seed {c.seed}, m {c.mal_frac}, receipts {c.receipt_frac}, destinations {c.victim_dests}{more}: honest AS convicted on {len(sets)} failures, "
+                          f"{len({y for s in sets for y in s} & bad)} attackers among their suspects", flush=True)
 
 
 if __name__ == "__main__":
-    main()
+    main(*sys.argv[1:])

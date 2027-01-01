@@ -2,6 +2,7 @@
 
     python experiments/scionlab.py extract <dir with raw_data_1.zip .. raw_data_3.zip>   -> results/scionlab/*.csv.gz
     python experiments/scionlab.py run > results/scionlab.md
+    python experiments/scionlab.py apart >> results/scionlab.md
 """
 import csv
 import gzip
@@ -14,6 +15,7 @@ import zipfile
 from collections import Counter, defaultdict
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
+from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -179,5 +181,21 @@ def run():
             print(f"| {k[0]}, {k[1]} | {c.total()} | {moved[k] / c.total():.3f} | {max(c.values()) / c.total():.2f} |")
 
 
+def apart():
+    """Which ASes cannot be told apart (Proposition 20): the smallest set of other ASes that is on every path through x."""
+    views = {v: {frozenset(p) for b in load(v).values() for _, p, _, _ in b} for v in ("all", "shortest")}
+    crossed = Counter(a for b in load("all").values() for _, p, _, _ in b for a in p)
+    total = sum(len(b) for b in load("all").values())
+    print("\n## How many other ASes cover all paths through an AS (if J is at least this, no rule with the guarantee can convict it)\n\n| AS | all | shortest |\n|---|---|---|")
+    for x in sorted(a for a, n in crossed.items() if n >= 0.01 * total):
+        out = []
+        for v, paths in views.items():
+            others = [p - {x} for p in paths if x in p]
+            ases = sorted(set().union(*others))
+            k = next((k for k in range(4) if any(all(p & set(c) for p in others) for c in combinations(ases, k))), None)
+            out.append("not crossed" if not others else "over 3" if k is None else str(k))
+        print(f"| {x} | " + " | ".join(out) + " |")
+
+
 if __name__ == "__main__":
-    extract(sys.argv[2]) if sys.argv[1] == "extract" else run()
+    {"extract": lambda: extract(sys.argv[2]), "run": run, "apart": apart}[sys.argv[1]]()

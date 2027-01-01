@@ -242,9 +242,11 @@ Then the probability that any honest AS is ever convicted is at most alpha. For 
 The minimum over Y need not be searched in full: leaving out more failures never raises W, so a branch ends with "holds" if W stays high without all ASes that are still free, and with "fails" as soon as W is too low (certify.py, exact).
 
 ## Proposition 20 (what no rule can do against shared suspicion)
-Suppose a rule convicts an honest AS with probability at most alpha whenever at most J attackers, not convicted yet, are suspects together with it. If in every run there is a set Y, |Y| <= J, fixed in advance, such that each failure with x among the suspects also has a member of Y among them, then the rule convicts x with probability at most alpha, even if x is an attacker.
+Suppose a rule convicts a given honest AS with probability at most alpha whenever at most J attackers, not convicted yet, are suspects together with it. If the other attackers that are ever suspects together with x belong to Y, and in every run there is a set Y, |Y| <= J, fixed in advance, such that each failure with x among the suspects also has a member of Y among them, then the rule convicts x with probability at most alpha, even if x is an attacker.
 
-*Proof.* World 1: x drops. World 2: x is honest, the members of Y are attackers, and each packet that x would have dropped is dropped by a member of Y among its suspects. Colluding attackers can do so: they know the strategy of x and share its random numbers; if the member of Y comes after x on the path, x forwards the packet and the member drops it and withholds its receipt if it
+(Condition on the other attackers added 2027-01-01: without it, world 2 below could have more than J attackers next to x.)
+
+*Proof.* World 1: x drops. World 2: x is honest, the members of Y are attackers, all others are as in world 1, and each packet that x would have dropped is dropped by a member of Y among its suspects. Colluding attackers can do so: they know the strategy of x and share its random numbers; if the member of Y comes after x on the path, x forwards the packet and the member drops it and withholds its receipt if it
 issues any, as does a member before x. The failure then has the same suspects, because all of them lie between the same two receipts. So the evidence has the same distribution in both worlds, and in world 2 the probability is at most alpha. QED
 Together with Theorem 19: J co-suspects cost evidence because they must. What helps is evidence that separates the ASes: receipts that cut the path between them, or members that reach x on paths without the members of Y.
 

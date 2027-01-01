@@ -68,7 +68,7 @@ test them with bursty congestion, uneven traffic, failing links, expiring and ig
 spare. Visible detection protects its users; silent detection removes attackers.
 \end{itemize}
 All hypotheses were registered in the public repository before the runs, and we report the ones that failed.\footnote{\url{https://github.com/Tarekswd/E_TrustPath}}
-All results are simulations, apart from two small checks with the released SCION software (Section~\ref{sec:scion}).
+All results are simulations, apart from two small checks with the released SCION software (Section~\ref{sec:scion}) and a test on published measurements from SCIONLab with added attackers (Section~\ref{sec:scionlab}).
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Related Work}\label{sec:related}
@@ -86,10 +86,10 @@ choose where to place detectors against a strategic attacker~\cite{inspection}; 
 monitors~\cite{bgpevade}, and platforms can answer auditors differently from users~\cite{audit}. We found no earlier study of on-path attackers that infer from path choices which sources collect evidence.
 
 \textbf{Hidden observers.} Stealth probing~\cite{stealth} hides probes among the packets of a tunnel, so an attacker cannot spare probes only. It can spare the tunnel. Measurement has the same problem: networks treat probes differently from data~\cite{debuglet}, and a network that must report on sampled packets would favor them, unless it learns only after forwarding which packets are in the sample~\cite{retrosampling}. This hides which \emph{packets} count, but not which \emph{sources} ask, and our attacker chooses among sources. Closest to our idea, NANO~\cite{nano} detects discrimination by Internet providers from ordinary traffic that participating clients record passively, because probes can be recognized. Passive observation is therefore not new. NANO compares providers and does not treat a provider that finds out who participates; we study how participants are found out, notably by their choice of paths, and what a random and secret choice of them guarantees. In energy-harvesting networks, nodes pretend to be
-harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, reputation has long rested on test messages~\cite{mixrep}. Dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from probes across paths that can take the place of cover traffic~\cite{mixtom}. Diaz et al.~\cite{mixrel} let a verifiable lottery turn a random part of the clients' packets into measurements that no node can recognize before they are opened, and compare them to secret shoppers. This is the strongest form of hidden probes that we know. It relies on what a mix network provides, namely that nodes cannot tell whose packet they forward and that routes are drawn at random. On ordinary interdomain paths, the source is readable and chooses its path, and both can give it away. Economics has studied how acting on information reveals it~\cite{acting}, and how hidden protection works: visible locks may shift crime to the unprotected, whereas a hidden car-tracking device deters thieves from all cars~\cite{lojack}. If thieves can tell which cars may carry it, part of the theft moves to the others~\cite{lojackmx}. Our result is the counterpart for packet dropping, where the hidden device must also not betray itself by its choice of path. We did not find the case studied here,
+harvesting while they overhear neighbors~\cite{camouflage}. In mix networks, reputation has long rested on receipts and test messages~\cite{mixrep}. Dropping nodes are isolated through reports about pairs of nodes~\cite{miranda} or found from probes across paths that can take the place of cover traffic~\cite{mixtom}. Diaz et al.~\cite{mixrel} let a verifiable lottery turn a random part of the clients' packets into measurements that no node can recognize before they are opened, and compare them to secret shoppers. This is the strongest form of hidden probes that we know. It relies on what a mix network provides, namely that nodes cannot tell whose packet they forward and that routes are drawn at random. On ordinary interdomain paths, the source is readable and chooses its path, and both can give it away. Economics has studied how acting on information reveals it~\cite{acting}, and how hidden protection works: visible locks may shift crime to the unprotected, whereas a hidden car-tracking device deters thieves from all cars~\cite{lojack}. If thieves can tell which cars may carry it, part of the theft moves to the others~\cite{lojackmx}. Our result is the counterpart for packet dropping, where the hidden device must also not betray itself by its choice of path. We did not find the case studied here,
 where path choice itself reveals the observers and some of them therefore give up avoidance.
 
-\textbf{Guarantees and adaptive probing.} Our second rule combines known tools: tests by betting~\cite{evalues}, mixtures over the unknown share of affected streams~\cite{multisensor}, and leaving out the largest statistics, which tolerates corrupted sensors~\cite{byzcusum} and appears in partial conjunction tests~\cite{partialconj}. Concilium~\cite{concilium} already bounds the error of accusations in overlay networks; its observers need not hide. The damage that a covert adversary can do before its detection is known for a single stream~\cite{covertqcd}. Choosing the next probe by earlier results is also established, for diagnosis~\cite{rish}, tomography~\cite{progressive}, and mixes that drop packets~\cite{mixtom}, and tests by betting stay valid if samples are chosen on the way~\cite{adaptiveaudit}. MixTom leaves attackers that infer probing from traffic patterns out of scope; we study observers that must not be recognized while they aim. Elsewhere, predictable inspections were evaded more than random ones, and frequent ones taught the inspected to evade them~\cite{slipperyfish}, audits hide what they ask~\cite{obliviousaudit}, and the choice of whom to audit can reveal who reported~\cite{whistle}.
+\textbf{Guarantees and adaptive probing.} Our second rule combines known tools: tests by betting~\cite{evalues}, mixtures that assume a share of affected streams~\cite{multisensor}, and leaving out the largest statistics, which tolerates corrupted sensors~\cite{byzcusum} and appears in partial conjunction tests~\cite{partialconj}. Concilium~\cite{concilium} already computes the error rate of its accusations in overlay networks; its observers need not hide. The damage that a covert adversary can do before its detection is known for a single stream~\cite{covertqcd}. Choosing the next probe by earlier results is also established, for diagnosis~\cite{rish}, tomography~\cite{progressive}, and mixes that drop packets~\cite{mixtom}, and tests by betting stay valid if samples are chosen on the way~\cite{adaptiveaudit}. MixTom leaves attackers that infer probing from traffic patterns out of scope; we study observers that must not be recognized while they aim. Elsewhere, predictable inspections were evaded more than random ones, and frequent ones taught the inspected to evade them~\cite{slipperyfish}, audits hide what they ask~\cite{obliviousaudit}, and the choice of whom to audit can reveal who reported~\cite{whistle}.
 
 \textbf{Choosing paths by delivery.} Feedback Based Routing~\cite{fbr} and Wendlandt et al.~\cite{acr} switch paths until one works, overlays~\cite{ron} route around failures, and
 learning routes from feedback is an online shortest-path problem~\cite{talebi,zhumodiano}. Others score nodes~\cite{marti,taps} or analyze how end hosts select paths in SCION-like
@@ -235,15 +235,15 @@ The first part is the hypergeometric distribution; the second holds since a vict
 
 The rule of Section~\ref{sec:model} is tuned and promises nothing. The following \emph{certified rule} does. Each member $r$ starts with wealth 1 against each of $N$ judged ASes $x$. A packet of $r$ that $x$ forwarded multiplies it by $(1-q)/(1-q_0)$, and a lost one that has $x$ among its suspects by $q/q_0$, for some $q > q_0$; the wealth $w_r$ is the average over $q \in \{0.15, 0.4, 0.8\}$.
 Let $W$ be the average of $\prod_r (1 - \lambda + \lambda w_r)$ over $\lambda \in \{0.5, 0.1, 0.02\}$. The share $1-\lambda$ is never bet, so a member that the attackers spare lowers $W$ by a factor of at least $1-\lambda$ and cannot dilute it further.
-To judge $x$, leave out the failures that a convicted AS or one further AS $y$ could explain, and the $L$ richest members. Convict $x$ if $W \ge N/\alpha$ for every choice of $y$.
+To judge $x$, leave out the failures that a convicted AS or a set $Y$ of at most $J$ further ASes could explain, and the $L$ richest members. Convict $x$ if $W \ge N/\alpha$ for every choice of $Y$. We use $J = 1$ unless stated.
 
 \begin{theorem}[Certified rule]\label{thm:certify}
-Assume that (a) given the past, a packet that enters a stretch of suspects without attackers is lost there with probability at most $q_0$, (b) at most $L$ members lie, and (c) at most one attacker that is not yet convicted is ever suspected together with the same honest AS. Then the probability that any honest AS is ever convicted is at most $\alpha$,
+Assume that (a) given the past, a packet that enters a stretch of suspects without attackers is lost there with probability at most $q_0$, (b) at most $L$ members lie, and (c) at most $J$ attackers that are not yet convicted are ever suspected together with the same honest AS. Then the probability that any honest AS is ever convicted is at most $\alpha$,
 whatever paths and destinations the members choose, whomever the attackers spare, and however often the evidence is judged.
 \end{theorem}
 \begin{IEEEproof}
 Let $x$ be honest, and let $M$ be $W$ computed from the packets of honest members only, without failures that have an attacker among the suspects. By (a), the expected factor of each packet given the past is at most 1; sparing and choices belong to the past, and leaving out failures only lowers factors. Mixtures, products over members, and averages keep this, so $M$ is a nonnegative
-supermartingale that starts at 1, and by Ville's inequality it ever reaches $N/\alpha$ with probability at most $\alpha/N$. If $x$ is convicted, take the attacker of (c) as $y$: no failure that remains has an attacker among its suspects. Leaving out the $L$ richest members leaves at most the product over the honest ones, or all remaining factors are at most 1 and $W \le 1$. Hence $M \ge N/\alpha$. A union bound over the $N$ ASes ends the proof.
+supermartingale that starts at 1, and by Ville's inequality it ever reaches $N/\alpha$ with probability at most $\alpha/N$. If $x$ is convicted, take the attackers of (c) as $Y$: no failure that remains has an attacker among its suspects. Leaving out the $L$ richest members leaves at most the product over the honest ones, or all remaining factors are at most 1 and $W \le 1$. Hence $M \ge N/\alpha$. A union bound over the $N$ ASes ends the proof.
 \end{IEEEproof}
 
 \begin{proposition}[Limit for every rule]\label{prop:liars}
@@ -251,8 +251,18 @@ Let a rule convict an honest AS with probability at most $\alpha$ whenever at mo
 \end{proposition}
 The evidence is the same as if $x$ were honest and these members had invented their failures. Only two things help: more witnesses per attacker, or evidence that refutes lies. Section~\ref{sec:aim} tries the first.
 
+If $J$ is at least the number of other suspects in any failure, only failures with $x$ as the sole suspect count, and (c) is not needed. Tolerating more co-suspects costs evidence, and no rule can avoid this:
+
+\begin{proposition}[Limit under shared suspicion]\label{prop:cover}
+Let a rule convict a given honest AS with probability at most $\alpha$ whenever at most $J$ undetected attackers are suspected together with it. Suppose that a fixed set $Y$ of at most $J$ ASes contains a suspect of every failure that has $x$ among its suspects, and every other attacker that is ever suspected together with $x$. Then the rule convicts $x$ with probability at most $\alpha$, even if $x$ is an attacker.
+\end{proposition}
+\begin{IEEEproof}
+Let $x$ instead be honest and the members of $Y$ attackers. For each packet that $x$ would have dropped, a member of $Y$ among the suspects drops it and withholds its own receipt. The suspects lie between the same two receipts, so they stay the same, and the evidence has the same distribution as before.
+\end{IEEEproof}
+What separates $x$ from $Y$ is receipts between them, or members that reach $x$ on paths without $Y$.
+
 \begin{proposition}[What stays unconvicted]\label{prop:ceiling}
-Suppose that the certified rule does not convict $x$. For some choice of $y$, let $n$ packets of $R$ members remain, of which $b$ failed. Then for every $q$ and $\lambda$ of the rule,
+Suppose that the certified rule does not convict $x$. For some choice of $Y$, let $n$ packets of $R$ members remain, of which $b$ failed. Then for every $q$ and $\lambda$ of the rule,
 \begin{equation}
 \frac{b}{n} < \frac{c + K/n}{\log(q/q_0) + c},
 \end{equation}
@@ -323,7 +333,14 @@ silent + transit (ours) & 23.5 & 0.2 & 0.874 & 19.1 & 0.5 & 0.864 & 0.902 & 0.88
 \end{tabular}
 \end{table*}
 
-Table~\ref{tab:systems} contains the main result. If attackers drop from everybody, source-requested localization works well and is on a par with our approach. If attackers spare the observers, it convicts nobody, and neither does stealth
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figs/systems.pdf}
+\caption{Attackers convicted per run and delivery of the others, for attackers that drop from everybody and for attackers that spare observers (upper half of Table~\ref{tab:systems}; $m = 10\,\%$). Visible systems lose all their convictions, silent ones few. 95\,\% CIs.}
+\label{fig:systems}
+\end{figure}
+
+Table~\ref{tab:systems} and Fig.~\ref{fig:systems} contain the main result. If attackers drop from everybody, source-requested localization works well and is on a par with our approach. If attackers spare the observers, it convicts nobody, and neither does stealth
 probing. The other sources then receive 0.853, as without any defense (0.851), while adopters receive 0.982 and see a healthy network. This is
 Theorem~\ref{thm:limit}(i) in practice. Receipts from all ASes instead of 5\,\% change nothing.
 
@@ -631,6 +648,13 @@ them. The source learns the outcome of each path from the replies alone. An atta
 In a second check, we ran the whole chain on the same software. Of 24 hosts that ping a destination over two transit ASes, six are silent members, six are active, and twelve are ordinary. After four rounds, a relay at one transit AS drops 80\,\% of the packets of every host that it does not take for an observer, judging by how often a host is missing.
 In three runs with different seeds, the silent hosts' records convict this AS in the second or third round of the attack and never the other one. The ordinary hosts have 187, 308, and 295 of 432 packets answered during the attack, and all 144 after they avoid the convicted AS. The active hosts' records also convict the AS, in the second round each time: they trusted the path from experience and left it only after
 several losses. The check thus shows that silent observation works with real packets, not that it beats active observation; with one transit AS per path, locating the fault is also trivial.
+
+\subsection{Real Paths and Losses From SCIONLab}\label{sec:scionlab}
+
+Herschbach et al.~\cite{scionpaths} pinged three ASes of the global test network SCIONLab from each other for a month in 2025, over up to 15 paths every 30 minutes, and published each path and loss. We ran our rules on 1.77 million of these pings. There are no receipts, three vantage points act as members, and the ASes that at least 1\,\% of the measurements cross, twelve in number, are judged. The losses are real: 0.46\,\% of the pings, and more than 5\,\% in 4.4\,\% of the batches of 15. Without an attack, neither rule convicts any AS.
+
+We then let one of the twelve ASes drop 80\,\% of the pings that cross it from a random time on, with 30 such times per AS. The attackers are thus synthetic. Within 72 hours, the certified rule convicts the attacker in 21\,\% of the 360 runs, where we had predicted more than half, and never an honest AS. Proposition~\ref{prop:cover} explains the gap: eight of the twelve ASes always share their paths with the same other AS, so that no rule with this guarantee can convict them. Of the other four, three are convicted in 77--93\,\% of the runs and one never. If only the shortest probed path of each pair is used, as silent adopters would, 13\,\% are convicted (significant). There, our first rule convicts 61\,\%, but also an honest AS in 175 of 360 runs. At a drop rate of 30\,\%, or with $J = 2$, nobody is convicted.
+Three vantage points are thus too few: what is missing is not more packets but paths that separate the ASes, or receipts. The shortest path on offer never changed in the record, so changes by the network do not justify our assumption that ordinary sources leave it in 20\,\% of their flows.
 
 % ---------------------------------------------------------------------------------------------------------------
 \section{Deployment and Limits}\label{sec:discussion}
